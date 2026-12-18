@@ -1,0 +1,34 @@
+# Local Godot state and builds
+.godot/
+.import/
+.export/
+export_credentials.cfg
+*.translation
+*.tmp
+*.log
+*.pck
+*.exe
+*.dmg
+*.app/
+dist/
+out/
+build/
+# Developer environments and private local data
+.tools/
+.venv/
+.DS_Store
+.vscode/
+.idea/
+__pycache__/
+*.pyc
+ref/
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.token
+user/
+private/
+recordings/
+*.local.json
