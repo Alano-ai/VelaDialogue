@@ -1,0 +1,4 @@
+# Python 3.11 on Windows. No model or inference packages required.
+numpy==2.3.5
+scipy==1.17.1
+PySide6-Essentials==6.12.1

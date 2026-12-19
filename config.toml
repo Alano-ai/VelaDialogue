@@ -1,0 +1,16 @@
+# 修改后退出并重新启动 VelaDialogue。
+# true 允许直接开口打断回答，false 等回答结束后再接收语音。
+[voice]
+interruptions = true
+# Serena 可选 "0.6B" 或 "1.7B"。修改后重启，单次只加载一个模型。
+tts_size = "1.7B"
+# 1.7B 由对话模型根据上下文选择轻度语气。false 使用固定语气。
+dynamic_tone = true
+# 日常及未指定时的语气，留空使用模型原声。
+instruct = "像朋友面对面聊天一样，清澈自然，语气放松。"
+
+[chat]
+# 0 自动启动本机 Qwen4-35B-A3B UD-IQ4_XS，退出时释放 Strata。
+# 指定非零端口时仅连接 127.0.0.1 上已加载同一模型的 Strata。
+# 外部服务的可选密钥从进程环境变量 VELA_STRATA_API_KEY 读取。
+strata_port = 0

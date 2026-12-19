@@ -1,15 +1,7 @@
-# Local Godot state and builds
-.godot/
-.import/
-.export/
-export_credentials.cfg
-*.translation
+# Local build outputs
 *.tmp
 *.log
-*.pck
 *.exe
-*.dmg
-*.app/
 dist/
 out/
 build/
@@ -21,7 +13,6 @@ build/
 .idea/
 __pycache__/
 *.pyc
-ref/
 .env
 .env.*
 !.env.example
@@ -32,3 +23,20 @@ user/
 private/
 recordings/
 *.local.json
+
+# Local models, audio and diagnostic output
+*.safetensors
+*.gguf
+*.onnx
+*.pt
+*.pth
+*.wav
+*.flac
+*.mp3
+*.m4a
+*.pcm
+*.npy
+*.npz
+*.dmp
+*.sqlite*
+conversations.json
