@@ -43,10 +43,11 @@ class ModelTests(unittest.TestCase):
     def test_paths(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, VELA_MODELS=tmp):
             s = dict(cfg.preset("starter"), asr="whisper", recognition="tiny")
+            root = Path(tmp).resolve()  # Windows TEMP may use an 8.3 alias.
             paths = list(cfg.speech_files(s))
-            self.assertIn(Path(tmp)/"tiny/encoder.onnx", paths)
-            self.assertIn(Path(tmp)/"tiny/decoder.onnx", paths)
-            self.assertIn(Path(tmp)/cfg.MELO, paths)
+            self.assertIn(root/"tiny/encoder.onnx", paths)
+            self.assertIn(root/"tiny/decoder.onnx", paths)
+            self.assertIn(root/cfg.MELO, paths)
             self.assertNotIn(cfg.LLAMA, list(cfg.required(dict(s, chat="api"))))
 
     def test_loopback_only(self):
