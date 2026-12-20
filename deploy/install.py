@@ -53,7 +53,8 @@ def fetch(item, path):
         if part.exists() and part.stat().st_size >= item["size"]:
             part.unlink()
         print(f'Fetching {item["size"]/1e6:.1f} MB, attempt {attempt+1}/4')
-        status = subprocess.call(["curl.exe", "-q", "-fLSs", "--proto", "=https",
+        progress = "-fLS#" if sys.stderr.isatty() else "-fLSs"
+        status = subprocess.call(["curl.exe", "-q", progress, "--proto", "=https",
             "--connect-timeout", "25", "--speed-time", "90", "--speed-limit", "1024",
             "-C", "-", "-o", str(part), item["url"]])
         if status in (33, 36):  # server cannot resume
