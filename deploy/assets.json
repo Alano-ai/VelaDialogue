@@ -1,0 +1,226 @@
+[
+  {
+    "group": "chat",
+    "path": "Qwen/Qwen2.5-0.5B-Instruct-GGUF/qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "url": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "size": 491400032,
+    "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
+  },
+  {
+    "group": "asr",
+    "path": "sherpa-onnx/sense-voice-zh-en-ja-ko-yue-int8-2025-09-09/README.md",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09/resolve/355f4d4884d8afd08aef04b9007a8556d7b463b2/README.md",
+    "size": 131,
+    "sha256": "721841358d4faa38b0a674bdfc7d5d3cfdf0fafd314aea5dd3280eb09d1af828"
+  },
+  {
+    "group": "asr",
+    "path": "sherpa-onnx/sense-voice-zh-en-ja-ko-yue-int8-2025-09-09/model.int8.onnx",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09/resolve/355f4d4884d8afd08aef04b9007a8556d7b463b2/model.int8.onnx",
+    "size": 237115547,
+    "sha256": "12ca1a2ae7ecf3e0019ef2822307ee0b5cadc9196569e379b4c4026f8205276d"
+  },
+  {
+    "group": "asr",
+    "path": "sherpa-onnx/sense-voice-zh-en-ja-ko-yue-int8-2025-09-09/tokens.txt",
+    "url": "https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09/resolve/355f4d4884d8afd08aef04b9007a8556d7b463b2/tokens.txt",
+    "size": 315894,
+    "sha256": "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"
+  },
+  {
+    "group": "tts",
+    "path": "csukuangfj/vits-melo-tts-zh_en/LICENSE",
+    "url": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/a0d5c6a264c0ef92d70d8661d8cc502d79627cd6/LICENSE",
+    "size": 1053,
+    "sha256": "88a50e5a02bbc2a5c2f084dc19da751aa97b1690f5fda76cd8005c8634d1ca70"
+  },
+  {
+    "group": "tts",
+    "path": "csukuangfj/vits-melo-tts-zh_en/README.md",
+    "url": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/a0d5c6a264c0ef92d70d8661d8cc502d79627cd6/README.md",
+    "size": 257,
+    "sha256": "ae6e44dead53dfdbd5b4a77106226f3118eb910222b46cb5533a3860773fc6c7"
+  },
+  {
+    "group": "tts",
+    "path": "csukuangfj/vits-melo-tts-zh_en/date.fst",
+    "url": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/a0d5c6a264c0ef92d70d8661d8cc502d79627cd6/date.fst",
+    "size": 59154,
+    "sha256": "eb8aa079ae3cb81d8f4404992f39d61a0cb990947512b5b8d1e54d1f6980e718"
+  },
+  {
+    "group": "tts",
+    "path": "csukuangfj/vits-melo-tts-zh_en/lexicon.txt",
+    "url": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/a0d5c6a264c0ef92d70d8661d8cc502d79627cd6/lexicon.txt",
+    "size": 6837671,
+    "sha256": "7236884b02435ac5d10cf69b4be40a61b45aa676b5300f0e412f185748fee528"
+  },
+  {
+    "group": "tts",
+    "path": "csukuangfj/vits-melo-tts-zh_en/verified.int8.onnx",
+    "url": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/a0d5c6a264c0ef92d70d8661d8cc502d79627cd6/model.int8.onnx",
+    "size": 53517430,
+    "sha256": "f085f5079e05f039b800aeb542f5253c26a303211b0c6465d0d9387977855a63"
+  },
+  {
+    "group": "tts",
+    "path": "csukuangfj/vits-melo-tts-zh_en/new_heteronym.fst",
+    "url": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/a0d5c6a264c0ef92d70d8661d8cc502d79627cd6/new_heteronym.fst",
+    "size": 21974,
+    "sha256": "ca14b2127e27baa571664e4bb791e143e7425f56a6bc29db08d74f97e6aa4e29"
+  },
+  {
+    "group": "tts",
+    "path": "csukuangfj/vits-melo-tts-zh_en/number.fst",
+    "url": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/a0d5c6a264c0ef92d70d8661d8cc502d79627cd6/number.fst",
+    "size": 64482,
+    "sha256": "743f402181fcfebf76cc2f0546b71fa26476e626fbe4e460fb7b4c3a7a8bd5bd"
+  },
+  {
+    "group": "tts",
+    "path": "csukuangfj/vits-melo-tts-zh_en/phone.fst",
+    "url": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/a0d5c6a264c0ef92d70d8661d8cc502d79627cd6/phone.fst",
+    "size": 88630,
+    "sha256": "1ac2b6fa56b1442320c4de7db08353bab8963a2b57f365eebcdd3a2d3562f8d7"
+  },
+  {
+    "group": "tts",
+    "path": "csukuangfj/vits-melo-tts-zh_en/tokens.txt",
+    "url": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/a0d5c6a264c0ef92d70d8661d8cc502d79627cd6/tokens.txt",
+    "size": 655,
+    "sha256": "d18664a7e12bd7ea1022ddaf951e534e136815016c5a809d6b64156bffb4369d"
+  },
+  {
+    "group": "vad",
+    "path": "snakers4/silero-vad-v6.2/silero_vad.onnx",
+    "url": "https://raw.githubusercontent.com/snakers4/silero-vad/be95df9152c0d7618fa1edfeb296fc3dae32376f/src/silero_vad/data/silero_vad.onnx",
+    "size": 2327524,
+    "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3"
+  },
+  {
+    "group": "vad",
+    "path": "snakers4/silero-vad-v6.2/LICENSE",
+    "url": "https://raw.githubusercontent.com/snakers4/silero-vad/be95df9152c0d7618fa1edfeb296fc3dae32376f/LICENSE",
+    "size": 1075,
+    "sha256": "2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b"
+  },
+  {
+    "group": "serena",
+    "path": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/config.json",
+    "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/resolve/0c0e3051f131929182e2c023b9537f8b1c68adfe/config.json",
+    "size": 4908,
+    "sha256": "17a07f527a1c25ea30b4e023a184482a23d3e279d697b1dc81b1bde498d29cf9"
+  },
+  {
+    "group": "serena",
+    "path": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/generation_config.json",
+    "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/resolve/0c0e3051f131929182e2c023b9537f8b1c68adfe/generation_config.json",
+    "size": 245,
+    "sha256": "f1b90b4513f3b34c62851049e2492d7b4c5940daf1276f89c82b8ef04127f3aa"
+  },
+  {
+    "group": "serena",
+    "path": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/merges.txt",
+    "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/resolve/0c0e3051f131929182e2c023b9537f8b1c68adfe/merges.txt",
+    "size": 1671839,
+    "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3"
+  },
+  {
+    "group": "serena",
+    "path": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/model.safetensors",
+    "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/resolve/0c0e3051f131929182e2c023b9537f8b1c68adfe/model.safetensors",
+    "size": 3833402552,
+    "sha256": "38b1d5971bdbd982b561cccec982669a53b0537c3cf5e9bd4778ed07bb2f5137"
+  },
+  {
+    "group": "serena",
+    "path": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/preprocessor_config.json",
+    "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/resolve/0c0e3051f131929182e2c023b9537f8b1c68adfe/preprocessor_config.json",
+    "size": 127,
+    "sha256": "efdde1022ea9d76928bf7a9cd53139138f5ba2e466e837f08f6105ab1af1c119"
+  },
+  {
+    "group": "serena",
+    "path": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/README.md",
+    "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/resolve/0c0e3051f131929182e2c023b9537f8b1c68adfe/README.md",
+    "size": 57846,
+    "sha256": "64f65e809b51cc0c35f393fbbfcc2d735c0cb3fdbbc6f3fdc4a5e6ce55e9d088"
+  },
+  {
+    "group": "serena",
+    "path": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/tokenizer_config.json",
+    "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/resolve/0c0e3051f131929182e2c023b9537f8b1c68adfe/tokenizer_config.json",
+    "size": 7344,
+    "sha256": "dc3c31c3bdaedd5016382bb3cbe07323026775ad51f5a4fb564505992ae4a670"
+  },
+  {
+    "group": "serena",
+    "path": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/vocab.json",
+    "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/resolve/0c0e3051f131929182e2c023b9537f8b1c68adfe/vocab.json",
+    "size": 2776833,
+    "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+  },
+  {
+    "group": "serena",
+    "path": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/speech_tokenizer/config.json",
+    "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/resolve/0c0e3051f131929182e2c023b9537f8b1c68adfe/speech_tokenizer/config.json",
+    "size": 2336,
+    "sha256": "ee65bb901c876664ab8707c487157aa1a6ee57c65969b28fb5ec9dc211e68167"
+  },
+  {
+    "group": "serena",
+    "path": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/speech_tokenizer/configuration.json",
+    "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/resolve/0c0e3051f131929182e2c023b9537f8b1c68adfe/speech_tokenizer/configuration.json",
+    "size": 76,
+    "sha256": "6bc26d64eb5024b4d1dab5a52371958b429256d6c9d59787f1f5294a54e0cebd"
+  },
+  {
+    "group": "serena",
+    "path": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/speech_tokenizer/model.safetensors",
+    "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/resolve/0c0e3051f131929182e2c023b9537f8b1c68adfe/speech_tokenizer/model.safetensors",
+    "size": 682293092,
+    "sha256": "836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258"
+  },
+  {
+    "group": "serena",
+    "path": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/speech_tokenizer/preprocessor_config.json",
+    "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/resolve/0c0e3051f131929182e2c023b9537f8b1c68adfe/speech_tokenizer/preprocessor_config.json",
+    "size": 234,
+    "sha256": "fcb3805e597e786d4067706e602f6688524640f8d3396790e2e09b5942fcbdfb"
+  },
+  {
+    "group": "qwen4",
+    "path": "unsloth/Qwen4-35B-A3B-GGUF/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+    "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+    "size": 20516282464,
+    "sha256": "9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832"
+  },
+  {
+    "group": "qwen4",
+    "path": "unsloth/Qwen4-35B-A3B-GGUF/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
+    "url": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
+    "size": 11520258240,
+    "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+  },
+  {
+    "group": "llama",
+    "path": "llama-b13520-bin-win-cpu-x64.zip",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13520/llama-b13520-bin-win-cpu-x64.zip",
+    "size": 27719208,
+    "sha256": "b6725c483c63f6250de49a08eda64c672fdc040c9f6fbbb1bd6cfff0c9a8448a"
+  },
+  {
+    "group": "control",
+    "path": "strata-control-0.1.84-windows-x86_64.zip",
+    "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.34/strata-control-0.1.84-windows-x86_64.zip",
+    "size": 63855273,
+    "sha256": "f3e80c9286b5d9af1a75a136d7ce0e29d2d913447e06875acd6c6c782b18e826"
+  },
+  {
+    "group": "engine",
+    "path": "strata-q4-lite-0.1.84-windows-x86_64-cuda-cuda13.tar.gz",
+    "url": "https://github.com/Niko1221/Strata/releases/download/v0.2.34/strata-q4-lite-0.1.84-windows-x86_64-cuda-cuda13.tar.gz",
+    "size": 539093894,
+    "sha256": "6c7802119c9f179e1c1a39e6c15e55c02df3763a0066ac831d59217e5281b795"
+  }
+]

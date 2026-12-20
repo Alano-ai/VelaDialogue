@@ -6,20 +6,20 @@ import time
 from collections import deque
 from contextlib import closing
 
-from local_env import models, base
+from local_env import base
+import settings
 from echo_guard import EchoGuard
-from local_chat import LocalChat
-from serena import Serena
+from providers import chat_for, speech_for
 from turn_log import TurnLog
 from delivery import Delivery
-from voice_turns import FRAME, RATE, STOP_WORDS, Silero, Turns, compact, interjection
+from voice_turns import FRAME, RATE, STOP_WORDS, Turns, compact, interjection
 
 import numpy as np
 
 clock = time.perf_counter
 
 
-def voice_options(path=base.parent/"config.toml"):
+def voice_options(path=base.parent/"config.toml", selection=None):
     try:
         with path.open("rb") as f:
             config = tomllib.load(f)
@@ -30,6 +30,10 @@ def voice_options(path=base.parent/"config.toml"):
         raise ValueError("config.toml 中的 voice.interruptions 需要填写 true 或 false")
     size = voice.get("tts_size", "1.7B")
     dynamic = voice.get("dynamic_tone", True)
+    if selection:
+        size = selection["size"] or size
+        if selection["voice"] == "vits":
+            dynamic = False
     if type(dynamic) is not bool:
         raise ValueError("voice.dynamic_tone 必须填写 true 或 false")
     style = voice.get("instruct", "")
@@ -167,11 +171,12 @@ class VoiceSession:
     draft = None
 
     def __init__(self):
-        self.interruptions, self.tts_size, self.instruct, self.dynamic = voice_options()
+        self.selection = settings.selected()
+        self.interruptions, self.tts_size, self.instruct, self.dynamic = voice_options(selection=self.selection)
         self.bus = queue.SimpleQueue()
         self.requests = queue.SimpleQueue()
         self.player = Playback()
-        self.chat = LocalChat()
+        self.chat = chat_for(self.selection)
         self.closed = threading.Event()
         self.epoch = 0
         self.audio = None
@@ -189,19 +194,23 @@ class VoiceSession:
     def run(self):
         try:
             self.emit("state", "loading")
+            absent = settings.missing(self.selection)
+            if absent:
+                raise FileNotFoundError("缺少模型或运行文件，请先运行安装脚本或 Models.cmd。\n" + "\n".join(absent[:4]))
             self.chat.load()
             if self.closed.is_set():
                 return
-            self.voice = Serena(self.tts_size, self.instruct)
-            from engine.speech import Ear
-            self.turns = Turns(Silero(models), Ear(models, threads=2))
+            self.voice, vad, ear = speech_for(self.selection, self.tts_size, self.instruct)
+            self.turns = Turns(vad, ear)
             self.rate = self.voice.rate
             self.turns.ear.transcribe(self.voice.render("你好，今天过得怎么样？"), self.rate)
             if self.closed.is_set():
                 return
             self.emit("state", "loading")
-            list(answer(self.chat, [], "请只回答好", self.closed.is_set,
-                        Delivery(self.instruct,self.dynamic)))
+            warmup = list(answer(self.chat, [], "请只回答好", self.closed.is_set,
+                                 Delivery(self.instruct, self.dynamic)))
+            if not warmup and not self.closed.is_set():
+                raise RuntimeError("对话模型预热未返回可朗读的文本，请检查模型 ID、思考模式与流式输出。")
             self.emit("ready")
             while not self.closed.is_set():
                 request = self.requests.get()
@@ -268,12 +277,18 @@ class VoiceSession:
         if hasattr(self, "turns"):
             self.turns.reset()
 
+    def invalidate(self):
+        self.epoch += 1
+        self.player.reset(self.epoch)
+        abort = getattr(getattr(self, "chat", None), "cancel_pending", None)
+        if abort:
+            abort()
+
     def cancel(self, status="interrupted"):
         if self.draft is not None:
             self.turns.reset()
             self.draft = None
-        self.epoch += 1
-        self.player.reset(self.epoch)
+        self.invalidate()
         if self.busy:
             self.remember(status)
         self.busy = False
@@ -307,8 +322,7 @@ class VoiceSession:
 
     def discard_draft(self):
         if self.draft is not None:
-            self.epoch += 1
-            self.player.reset(self.epoch)
+            self.invalidate()
             self.draft = None
 
     def heard(self, text):

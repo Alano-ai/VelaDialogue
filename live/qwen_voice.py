@@ -2,9 +2,8 @@
 import os
 import sys
 from types import SimpleNamespace
-from pathlib import Path
 
-from local_env import tools, models
+from local_env import tools
 import numpy as np
 import torch
 
@@ -138,15 +137,18 @@ def leading_padding(wave):
 
 
 class QwenVoice:
-    def __init__(self, size='1.7B'):
+    def __init__(self, size='1.7B', folder=None, speaker='Serena'):
+        self.speaker = speaker
         sys.path.insert(0, str(tools/'qwen-voice'))
         os.environ.update(HF_HOME=str(tools/'qwen-cache'), TRANSFORMERS_OFFLINE='1')
         from qwen_tts import Qwen3TTSModel
         if size not in ('1.7B','0.6B'):
             raise ValueError(size)
-        folder = models if size == '0.6B' else Path('E:/Models/Qwen')
+        if folder is None:
+            from settings import library
+            folder = library() / f'Qwen/Qwen3-TTS-12Hz-{size}-CustomVoice'
         self.tts = Qwen3TTSModel.from_pretrained(
-            str(folder/f'Qwen3-TTS-12Hz-{size}-CustomVoice'), device_map='cuda:0',
+            str(folder), device_map='cuda:0',
             dtype=torch.bfloat16, attn_implementation='sdpa', local_files_only=True)
         self.talker = self.tts.model.talker
         install_graph(self.talker.code_predictor)
@@ -182,7 +184,7 @@ class QwenVoice:
 
         hook = self.talker.register_forward_hook(receive)
         try:
-            waves, rate = self.tts.generate_custom_voice(text=text, speaker='Serena',
+            waves, rate = self.tts.generate_custom_voice(text=text, speaker=self.speaker,
                 language='Chinese', max_new_tokens=160, instruct=instruct)
         finally:
             hook.remove()

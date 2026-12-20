@@ -60,7 +60,8 @@ def strata_port(path=base.parent/"config.toml"):
 
 
 class LocalChat:
-    def __init__(self):
+    def __init__(self, root=Path("E:/Models")):
+        self.root = root
         self.lock = threading.Lock()
         self.proc = None
         self.stopped = threading.Event()
@@ -77,7 +78,7 @@ class LocalChat:
         with socket.socket() as sock:
             sock.bind((HOST, 0))
             self.port = sock.getsockname()[1]
-        cfg = server_config(self.port)
+        cfg = server_config(self.port, self.root)
         control = BUNDLE / "control"
         python = control / "python/python.exe"
         STATE.mkdir(parents=True, exist_ok=True)

@@ -146,6 +146,10 @@ class Window(QWidget):
                 self.ready = False
                 self.setCursor(Qt.ArrowCursor)
                 self.fault()
+                from PySide6.QtWidgets import QMessageBox
+                QMessageBox.warning(self, "加载失败 · Models.cmd 可重新选择模型", str(value)[:800])
+                self.close()
+                return
             elif kind == "log_error":
                 self.fault()
 

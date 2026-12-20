@@ -1,0 +1,5 @@
+-r desktop.txt
+torch @ https://download.pytorch.org/whl/cu128/torch-2.10.0%2Bcu128-cp311-cp311-win_amd64.whl
+torchaudio @ https://download.pytorch.org/whl/cu128/torchaudio-2.10.0%2Bcu128-cp311-cp311-win_amd64.whl
+qwen-tts==0.1.1
+transformers==4.57.3

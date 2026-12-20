@@ -19,14 +19,14 @@ class Serena:
     rate = 24000
     device = "torch-cuda"
 
-    def __init__(self, size="1.7B", instruct=""):
+    def __init__(self, size="1.7B", instruct="", *, folder=None, speaker="Serena"):
         self.instruct = instruct or None
         import torch
         if not torch.cuda.is_available():
             raise RuntimeError("Serena 的本地加速版本需要 CUDA 显卡")
         torch.set_num_threads(2)
         from qwen_voice import QwenVoice
-        self.engine = QwenVoice(size)
+        self.engine = QwenVoice(size, folder, speaker)
 
     def stream(self, text, emit, cancelled=lambda: False, *, instruct=None):
         """Emit (mono float32 PCM, completed phrase or empty string)."""

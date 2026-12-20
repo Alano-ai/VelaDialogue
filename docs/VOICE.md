@@ -2,6 +2,8 @@
 
 ## 使用
 
+以下参数针对高配预设。轻量版与自选模型见[部署说明](SETUP.md)。
+
 [Qwen4 + Strata](QWEN4.md) 负责本地对话，**Qwen3-TTS 1.7B CustomVoice · Serena** 负责发声。双击 [Start-Voice.cmd](../Start-Voice.cmd)，变蓝后单击语音球开始。启动时麦克风关闭。需要 CUDA。
 
 语音输入为 16 kHz，输出为 24 kHz，均为单声道。生成过程中分块解码并移除多余的前导静音，保留句内停顿。每个会话只有一个语音合成工作线程，生成任务失效后忽略旧音频。音色由模型提供，不额外变调或添加录制的呼吸音。
@@ -19,7 +21,7 @@
 
 ## Serena 可调项
 
-[config.toml](../config.toml) 的 [voice] 默认选择 tts_size = "1.7B" 和 dynamic_tone = true。模型从共享库 E:/Models/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice 读取。切换为 "0.6B" 会停用语气指令。修改后完全退出再启动。
+[config.toml](../config.toml) 的 [voice] 默认选择 tts_size = "1.7B" 和 dynamic_tone = true。模型从共享库 Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice 读取。切换为 "0.6B" 会停用语气指令。修改后完全退出再启动。
 
 对话模型在同一次流式回复里先选语气，再输出正文。输入为本轮文字和最近四轮对话，未额外做声纹或情绪识别。日常、轻柔、明快、平静、玩笑、解释六种轻度语气由 [delivery.py](../live/delivery.py) 映射为简短指令。每次回复内保持一致。标记会在送入合成器和保存日志前剥离。日常或没有有效标记时使用 instruct，留空采用模型默认表达。设置 dynamic_tone = false 可以固定使用 instruct。详见[本机对照](SERENA.md)。
 
@@ -27,7 +29,7 @@
 
 | 控制项 | 当前值 | 实验含义 |
 | --- | --- | --- |
-| speaker / language | Serena / Chinese | 目前固定中文和 Serena。模型提供 9 个预置音色 |
+| speaker / language | Serena / Chinese | 默认中文和 Serena，可在 Models.cmd 中选择 9 个预置音色 |
 | do_sample | true | 主生成器启用随机采样 |
 | temperature | 0.9 | 较低时通常更稳定，较高时变化更多，不直接对应情绪 |
 | top_k / top_p | 50 / 1.0 | 限制每步候选数和累计概率范围 |
@@ -48,8 +50,8 @@
 在项目根目录打开 PowerShell，使用工作区自带的 Python 3.11。测试不会打开麦克风或播放声音。第二条测试需要本机 127.0.0.1 回环访问权限。
 
 ~~~powershell
-$python = '.\.tools\runtime\cpython-3.11-windows-x86_64-none\python.exe'
-& $python -B live/test_voice.py -v
+$python = '.\.tools\desktop\Scripts\python.exe'
+& $python -B -m unittest discover -s live -p "test_*.py"
 & $python -B -X utf8 -u live/bench_voice.py --rounds 20
 ~~~
 
@@ -57,14 +59,14 @@ $python = '.\.tools\runtime\cpython-3.11-windows-x86_64-none\python.exe'
 
 ## 本地依赖和授权边界
 
-运行使用项目私有 .tools 下的 Python、PySide6、NumPy、SciPy、sounddevice、ONNX Runtime、sherpa-onnx 2.0.4、Strata 与 CUDA 运行库。启动脚本不下载模型，干净检出不包含这些依赖。请保留各自的许可和署名，重新分发前需逐项核对代码、权重、数据与音色授权。
+运行使用项目私有 .tools 下的 Python、PySide6、NumPy、SciPy、sounddevice、ONNX Runtime、sherpa-onnx 2.0.4、Strata 与 CUDA 运行库。首次部署会从上游下载所选资源，已安装后可离线使用内置组合。请保留各自的许可和署名，重新分发前需逐项核对代码、权重、数据与音色授权。
 
 | 资源 | 出处与约束 |
 | --- | --- |
-| 语音检测 | [Silero Team v6.2](https://github.com/snakers4/silero-vad/tree/v6.2) 的 src/silero_vad/data/silero_vad.onnx 和 [MIT 许可](https://github.com/snakers4/silero-vad/blob/v6.2/LICENSE) 一同置于 .tools/models/silero-vad-v6.2，加载时校验 SHA-256 |
+| 语音检测 | [Silero Team v6.2](https://github.com/snakers4/silero-vad/tree/v6.2) 的 src/silero_vad/data/silero_vad.onnx 和 [MIT 许可](https://github.com/snakers4/silero-vad/blob/v6.2/LICENSE) 一同置于共享库 snakers4/silero-vad-v6.2，加载时校验 SHA-256 |
 | 语音识别 | ASLP-lab 的 [WSYue-ASR / SenseVoice_Small_Yue](https://huggingface.co/ASLP-lab/WSYue-ASR) 经 sherpa-onnx 转换。本地目录名含 2025-09-09。保留 [FunAudioLLM SenseVoiceSmall](https://huggingface.co/FunAudioLLM/SenseVoiceSmall) 与 [Alibaba Group 的模型协议](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE) 及衍生作者信息 |
 | 对话 | [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) 的 [Unsloth UD-IQ4_XS](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-IQ4_XS)，Apache-2.0，使用 [Strata v0.2.34](https://github.com/Niko1221/Strata/releases/tag/v0.2.34) |
 | 默认语音合成 | [Qwen3-TTS-12Hz-1.7B-CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/tree/0c0e3051f131929182e2c023b9537f8b1c68adfe)，Apache-2.0，预置 Serena |
-| 可选语音合成 | [Qwen3-TTS-12Hz-0.6B-CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice/tree/85e237c12c027371202489a0ec509ded67b5e4b5)，Apache-2.0，预置 Serena。项目内 .tools/qwen-voice 提供独立推理包 |
+| 可选语音合成 | [Qwen3-TTS-12Hz-0.6B-CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice/tree/85e237c12c027371202489a0ec509ded67b5e4b5)，Apache-2.0，预置 Serena。在共享库 Qwen 下自行准备对应模型 |
 
 本地研究测试不构成对音色权利链的确认。不要把真人录音、私有权重或对话内容加入版本库。

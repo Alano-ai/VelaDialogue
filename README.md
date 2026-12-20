@@ -8,6 +8,18 @@ VelaDialogue 是一个本地普通话语音对话研究原型。它在停顿时�
 
 [English](docs/EN.md) · [运行环境](docs/SETUP.md) · [复测报告](docs/TURN_TIMING.md) · [逐轮数据](benchmarks/turns.csv) · [Apache-2.0](LICENSE)
 
+## 在 Windows 上开始
+
+[下载源码 ZIP](https://github.com/Alano-ai/VelaDialogue/archive/refs/heads/main.zip)，完整解压到可写目录。第一次需要联网，请先查看[第三方来源](THIRD_PARTY.md)。
+
+| 想做什么 | 双击哪个文件 |
+| --- | --- |
+| 先体验一轮语音对话 | **[Start-Voice.cmd](Start-Voice.cmd)** 自动安装 CPU 版，使用 Qwen2.5 0.5B 和 MeloTTS，模型与推理引擎约 820 MB |
+| 复用原实验组合 | **[Setup-Qwen4.cmd](Setup-Qwen4.cmd)** 安装 Strata、Qwen4 和 Serena 1.7B，参考显卡 RTX 3090 24 GiB，建议预留 75 GB |
+| 换成自己的模型 | **[Models.cmd](Models.cmd)** 选择 GGUF、已运行的本机 OpenAI 兼容服务，或单独换识别模型和音色。保存后退出语音球再启动 |
+
+等语音球变蓝后单击开麦，说“等一下”可打断，右键退出。已配置的旧版沿用 Qwen4 + Serena。两套预设共享接话、回声判断与播放逻辑。轻量版适合验证流程，下方延迟数据来自原实验组合。[安装、共享库、命令行和故障排查](docs/SETUP.md)
+
 ## 同一段录音，两种结果
 
 > 假如今天是星期五……那后天是星期几？
@@ -30,7 +42,7 @@ VelaDialogue 是一个本地普通话语音对话研究原型。它在停顿时�
 
 延迟来自 12 个场景各两轮的预热回放，不含物理声卡。长停顿和口语题单列。38 条配对输入中两版都没有提前出声。另测 9 条加长停顿的输入，新版都等到了句尾。所有样本都用于调试，不能代表独立评测或真实房间。预生成会增加无效计算，本轮未测整轮能耗。
 
-## 从这里开始
+## 复算与测试
 
 **复算数据**　只需 Python 3.11 标准库。克隆后在仓库根目录运行，无需显卡、麦克风或模型。
 
@@ -40,9 +52,7 @@ cd VelaDialogue
 python benchmarks/summarize.py
 ```
 
-**验证代码**　参照[无模型测试](docs/SETUP.md#tests)运行 39 项单测，覆盖撤回草稿、续说、回声、打断、播放队列、日志和界面。输入与模型使用模拟对象。
-
-**完整通话**　此版本提供研究源码。运行语音球前需要自行准备 [Windows 运行环境和本地模型](docs/SETUP.md#runtime)。仓库不包含 Python 运行时、模型权重、Strata 引擎或预处理后的推理文件。现有实现依赖实验机的目录布局，尚无一键安装包。
+**验证代码**　参照[无模型测试](docs/SETUP.md#tests)运行 52 项单测，覆盖撤回草稿、续说、回声、打断、播放队列、日志、安装校验和模型切换。
 
 ## 系统如何接话
 
@@ -50,8 +60,8 @@ python benchmarks/summarize.py
 flowchart LR
     A[麦克风] --> B[回声抑制] --> C[Silero + SenseVoice]
     C --> D[普通话断句与停顿历史]
-    D -->|候选文本| E[Strata / Qwen4]
-    E -->|短句和语气| F[Serena] --> G[暂存音频]
+    D -->|候选文本| E[本机对话模型]
+    E -->|短句和语气| F[语音合成] --> G[暂存音频]
     D -->|说完才放行| G
     D -->|继续说就撤销| G
     G --> H[扬声器]
@@ -71,14 +81,14 @@ flowchart LR
 
 后台在 `private/conversations.json` 中明文保留最近 100 轮问答。每条含时间、问题、已播完的语段及状态。停止指令和简短附和不单独计数。结束对话会清空模型会话历史，日志跨重启保留。程序不保存通话录音，日志目录已排除在 Git 之外。
 
-语音球自动启动本机 Strata，使用 **Qwen4-35B-A3B UD-IQ4_XS** 对话和 **Qwen3-TTS 1.7B Serena** 合成语音。每轮根据最近四轮上下文和当前问题选择自然语气。将 [config.toml](config.toml) 中的 `voice.dynamic_tone` 改为 false 可使用固定语气。退出语音球时自动关闭本次启动的 Strata。详见[语音参数和运行说明](docs/VOICE.md)、[Qwen4 部署](docs/QWEN4.md)与[验收标准](docs/ACCEPTANCE.md)。
+高配预设自动启动本机 Strata，使用 **Qwen4-35B-A3B UD-IQ4_XS** 对话和 **Qwen3-TTS 1.7B Serena** 合成语音。每轮根据最近四轮上下文和当前问题选择自然语气。将 [config.toml](config.toml) 中的 `voice.dynamic_tone` 改为 false 可使用固定语气。退出语音球时自动关闭本次启动的 Strata。详见[语音参数和运行说明](docs/VOICE.md)、[Qwen4 部署](docs/QWEN4.md)与[验收标准](docs/ACCEPTANCE.md)。
 
 [Serena 0.6B 与 1.7B 本机对照](docs/SERENA.md)包含语气盲听和自动打断复测记录。
 
 ## 复用与模型适配
 
 - [断句和接话](live/voice_turns.py)、[回声判断](live/echo_guard.py)和[会话与播放](live/voice_session.py)负责协调输入、生成和输出。接话策略目前针对普通话设计。
-- [对话后端](live/local_chat.py)目前只接受指定的 Qwen4 模型。配置外部 Strata 端口可以复用同一模型服务，不能直接切换任意模型。
+- [对话后端](live/local_chat.py)保留 Strata 的 Qwen4 专用配置。[通用接口](live/compat.py)支持直接加载兼容的 GGUF 或通过本机服务指定模型 ID。[语音适配](live/providers.py)提供 SenseVoice、Whisper、VITS 和 Qwen3-TTS CustomVoice。
 - [语气处理](live/delivery.py)让对话模型在正文前选择语气，再将标记转换为 Serena 的合成指令。适配其他模型时，需要验证上下文传递、流式文本、取消生成和语气标记处理。可先关闭动态语气，单独验证对话能力。
 
 ## 相关工作与下一步
