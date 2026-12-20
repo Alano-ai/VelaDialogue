@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VelaDialogue · 听完，再接话。</title>
+<meta name="description" content="Windows 上的开源普通话语音对话框架。试听句中停顿、语音打断与自然接话，下载本机部署脚本。">
+<meta name="theme-color" content="#080e1b">
+<link rel="canonical" href="https://alano-ai.github.io/VelaDialogue/">
+<link rel="alternate" hreflang="en" href="https://alano-ai.github.io/VelaDialogue/?lang=en">
+<link rel="alternate" hreflang="zh-CN" href="https://alano-ai.github.io/VelaDialogue/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="VelaDialogue · 听完，再接话。">
+<meta property="og:description" content="听四段本机普通话对话。Explore turn-taking and interruption with local voice models.">
+<meta property="og:image" content="https://alano-ai.github.io/VelaDialogue/brand/social.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="VelaDialogue · Local Mandarin voice conversations">
+<meta property="og:url" content="https://alano-ai.github.io/VelaDialogue/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="brand/mark.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="media/clips.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header class="wrap">
+  <a class="logo" href="#top"><img src="brand/mark.svg" width="38" height="38" alt="">VelaDialogue</a>
+  <nav><a href="#listen" data-en="Listen">试听</a><a href="#setup" data-en="Setup">部署</a><a href="#research" data-en="Research">研究</a></nav>
+  <div class="tools"><a id="lang" href="?lang=en" lang="en">EN</a><a href="https://github.com/Alano-ai/VelaDialogue">GitHub ↗</a></div>
+</header>
+<main id="top">
+<div class="sky">
+  <section class="wrap hero">
+    <div class="copy">
+      <div class="eyebrow"><i></i> LOCAL VOICE <b>/</b> MANDARIN</div>
+      <h1><span data-en="Take a pause.">听完，</span><em data-en="Keep talking.">再接话。</em></h1>
+      <p data-en="An open-source voice framework for Mandarin on Windows. Pause mid-sentence, interrupt an answer or bring your own local model.">在 Windows 上用普通话和本地模型聊天。说到一半可以停一停，想插话时直接开口，也能换成你自己的模型。</p>
+      <div class="actions">
+        <a class="primary" href="https://github.com/Alano-ai/VelaDialogue/releases/download/v0.2.0/VelaDialogue-v0.2.0-Windows.zip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span data-en="Download for Windows">下载 Windows 版</span></a>
+        <a class="secondary" id="watch" href="media/VelaDialogue.mp4"><span class="triangle"></span><span data-en="Watch demo · 37s">看演示 · 37 秒</span></a>
+      </div>
+      <small data-en="v0.2.0 research preview · x64 · First setup requires internet">v0.2.0 研究预览版 · x64 · 首次安装需要联网</small>
+    </div>
+    <div class="art" aria-hidden="true">
+      <div class="orbit"><i></i><i></i></div>
+      <div class="glass" id="glass"><img src="brand/idle.png" alt="" fetchpriority="high"><img src="brand/listen.png" alt=""><img src="brand/speak.png" alt=""></div>
+    </div>
+  </section>
+</div>
+<section class="wrap deck" id="listen" aria-label="Audio demos">
+  <div class="bar">
+    <h2 data-en="Listen to a turn">听听它怎么接话</h2>
+    <div class="tabs" role="group" aria-label="Choose a clip">
+      <button data-en="Pause" aria-pressed="true">停顿</button><button data-en="Interrupt" aria-pressed="false">打断</button><button data-en="Follow-up" aria-pressed="false">追问</button><button data-en="Tone" aria-pressed="false">语气</button>
+    </div>
+  </div>
+  <div class="console">
+    <button id="play" aria-label="播放"><span class="triangle"></span></button>
+    <div class="wave"><canvas id="bars" aria-hidden="true"></canvas>
+      <input type="range" id="seek" min="0" max="7.61" step="0.01" value="0" aria-label="播放进度">
+    </div>
+    <output id="stamp">0:00 / 0:08</output>
+  </div>
+  <div class="bar bottom"><p class="cue"><b id="who">01 / 04</b><span id="line">说到一半，停一下</span></p>
+    <a id="mp3" href="media/pause.mp3" download data-en="Download MP3 ↓">下载音频 ↓</a>
+  </div>
+  <audio id="audio" preload="metadata" src="media/pause.mp3"></audio>
+  <noscript><audio controls src="media/pause.mp3"></audio><a href="media/VelaDialogue.mp4">MP4</a></noscript>
+</section>
+<div class="wrap byline"><span data-en="Selected synthetic replays · Ryan → Qwen4 → Serena · No microphone access on this page.">精选合成回放 · Ryan 提问，Qwen4 生成回复，Serena 朗读。网页不访问麦克风。</span><a href="https://github.com/Alano-ai/VelaDialogue/blob/main/docs/DEMO.md" data-en="Transcripts & method ↗">台词和录制说明 ↗</a></div>
+<section class="wrap block" id="setup">
+  <div class="eyebrow">01 <b>/</b> SETUP</div>
+  <h2 data-en="One download. Choose your models.">一个压缩包，三种用法</h2>
+  <p data-en="Extract the ZIP into a writable folder. Choose a setup below. Click the blue orb to turn on your microphone. Right-click to quit.">把 ZIP 完整解压到可写目录，按需求选择入口。语音球变蓝后单击开麦，右键退出。</p>
+  <div class="options">
+    <article><span>CPU</span><h3 data-en="Try it on a laptop">先用 CPU 体验</h3><code>Start-Voice.cmd</code><p data-en="Qwen2.5 0.5B and MeloTTS. About 820 MB for models and engine, plus Python packages. Allow 4 GB.">Qwen2.5 0.5B 和 MeloTTS。模型与引擎约 820 MB，另需 Python 和依赖，建议预留 4 GB。</p></article>
+    <article><span>NVIDIA</span><h3 data-en="Use the demo setup">复用演示组合</h3><code>Setup-Qwen4.cmd</code><p data-en="Strata, Qwen4 35B A3B and Serena 1.7B. Tested on an RTX 3090 with 24 GiB. Requires a CUDA 13 compatible driver. Allow 75 GB.">Strata、Qwen4 35B A3B 与 Serena 1.7B。参考显卡 RTX 3090 24 GiB，需兼容 CUDA 13 的驱动，建议预留 75 GB。</p></article>
+    <article><span>GGUF / API</span><h3 data-en="Bring a local model">接入自己的模型</h3><code>Models.cmd</code><p data-en="After installation, choose a GGUF or local OpenAI-compatible server. Select recognition and speech models separately. Restart the orb to switch.">安装后选择 GGUF 或本机 OpenAI 兼容服务。识别和合成模型也可以单独更换，保存后重启语音球。</p></article>
+  </div>
+  <p class="note" data-en="The desktop app keeps up to 100 turns in plain text locally. A configured server receives transcripts and context. Check its privacy settings.">桌面端在本机明文保存最近 100 轮问答。自选服务会收到转写与上下文，请确认它如何处理数据。</p>
+  <div class="links"><a href="https://github.com/Alano-ai/VelaDialogue/blob/main/docs/SETUP.md" data-en="Setup guide ↗">部署指南 ↗</a><a href="https://github.com/Alano-ai/VelaDialogue/blob/main/THIRD_PARTY.md" data-en="Third-party terms ↗">模型来源与许可 ↗</a><a href="https://github.com/Alano-ai/VelaDialogue/releases/tag/v0.2.0" data-en="Release & checksum ↗">版本与校验值 ↗</a></div>
+</section>
+<section class="wrap block" id="research">
+  <div class="eyebrow">02 <b>/</b> TURN TAKING</div>
+  <h2 data-en="Why wait before speaking?">为什么先准备，晚一点再说？</h2>
+  <p data-en="During a pause, VelaDialogue can draft a reply while holding back the audio. If speech resumes, it drops the draft and transcribes both parts together. This can save time, at the cost of extra computation.">一句“假如今天是星期五”之后，助手可以先准备回复，暂时不播放。如果你接着问“那后天是星期几”，它就撤回草稿，把前后两段合起来识别。这样有机会缩短等候，也会多花一些算力。</p>
+  <div class="numbers">
+    <div><strong>830 <small>ms</small></strong><span data-en="Median time to first audio">尾音到首声中位数</span></div>
+    <div><strong>20 <small>/ 24</small></strong><span data-en="Replies starting within one second">一秒内开始出声</span></div>
+    <div><strong>0 <small>/ 4</small></strong><span data-en="Early commits in long-pause tests">长停顿时提前提交</span></div>
+  </div>
+  <p class="note" data-en="Historical v0.1.0 results with Qwen4 and Serena on an RTX 3090. 24 warm synthetic replays plus four long-pause cases. Simulated audio callbacks exclude physical hardware. These figures do not measure the clips above or the CPU setup.">数据来自 v0.1.0 的 Qwen4 + Serena 历史实验。单张 RTX 3090，24 轮预热合成回放，另测 4 个长停顿样例。模拟播放不含物理声卡延迟，不能用来衡量上面的试听或轻量版。</p>
+  <div class="links"><a href="https://github.com/Alano-ai/VelaDialogue/blob/main/docs/TURN_TIMING.md" data-en="Read the experiment ↗">查看复测报告 ↗</a><a href="https://github.com/Alano-ai/VelaDialogue/tree/main/benchmarks" data-en="Recalculate the results ↗">复算逐轮数据 ↗</a><a href="https://github.com/Alano-ai/VelaDialogue/discussions" data-en="Join the discussion ↗">参与讨论 ↗</a></div>
+</section>
+</main>
+<footer class="wrap"><a class="logo" href="#top"><img src="brand/mark.svg" width="32" height="32" alt="">VelaDialogue</a><div class="links"><a href="https://github.com/Alano-ai/VelaDialogue/blob/main/LICENSE">Apache-2.0</a><a href="https://github.com/Alano-ai/VelaDialogue/blob/main/docs/launch/README.md" data-en="Media kit">宣传素材</a><a href="https://github.com/Alano-ai/VelaDialogue/issues/new/choose" data-en="Feedback">反馈</a></div></footer>
+<dialog id="film" aria-label="VelaDialogue demo">
+  <div class="bar"><b data-en="Synthetic replay · 37 seconds">合成回放 · 37 秒</b><form method="dialog"><button aria-label="Close">×</button></form></div>
+  <video controls playsinline preload="none" poster="brand/social.png" src="media/VelaDialogue.mp4">
+    <track kind="captions" srclang="zh" label="中文" src="media/zh.vtt">
+    <track kind="captions" srclang="en" label="English" src="media/en.vtt">
+  </video>
+  <a href="media/VelaDialogue.mp4" download data-en="Download video ↓">下载视频 ↓</a>
+</dialog>
+</body>
+</html>

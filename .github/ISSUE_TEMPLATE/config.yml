@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 使用交流 / Questions and ideas
+    url: https://github.com/Alano-ai/VelaDialogue/discussions
+    about: 讨论使用体验和方案 / Discuss configurations and ideas.
+  - name: 安全问题 / Report a vulnerability privately
+    url: https://github.com/Alano-ai/VelaDialogue/security/advisories/new
+    about: 安全漏洞请走私密报告通道 / Do not post security details publicly.

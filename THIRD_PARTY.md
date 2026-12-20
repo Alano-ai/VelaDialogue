@@ -16,4 +16,4 @@
 | 计算与声音 | [PyTorch](https://pytorch.org/)、[Transformers](https://github.com/huggingface/transformers)、[ONNX Runtime](https://github.com/microsoft/onnxruntime)、[NumPy](https://numpy.org/)、[SciPy](https://scipy.org/)、[sounddevice](https://github.com/spatialaudio/python-sounddevice)、[SoundFile](https://github.com/bastibe/python-soundfile) |
 | 桌面界面 | [Qt for Python / PySide6](https://doc.qt.io/qtforpython-6/) |
 
-[版本记录](docs/VOICE.md)和[本地布局](docs/SETUP.md)列出参考配置。公开的测试数据只包含合成回放的编号、分组和耗时。仓库未附带可供克隆的参考语音、个人对话或第三方试听文件。请仅使用有权用于相应用途的输入素材。
+[版本记录](docs/VOICE.md)和[本地布局](docs/SETUP.md)列出参考配置。逐轮性能数据只包含合成回放的编号、分组和耗时。另提供[精选演示](docs/DEMO.md)，使用 Qwen3-TTS CustomVoice 预置 Ryan 和 Serena 生成虚构对白。仓库不包含真人录音、私人会话、声音克隆参考或第三方试听文件。请仅使用有权用于相应用途的输入素材。

@@ -1,0 +1,25 @@
+name: 安装与模型切换 / Setup and models
+description: 安装、加载、连接服务或切换模型时遇到的问题 / Report setup or model errors.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: 请勿上传私人录音、完整日志、密钥或个人目录。Remove private paths, recordings, full logs and keys.
+  - type: input
+    id: environment
+    attributes:
+      label: 系统、硬件和版本 / OS, hardware and version
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 所选模型和复现步骤 / Models and steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期、实际行为和脱敏报错 / Expected, actual and redacted error
+    validations:
+      required: true
