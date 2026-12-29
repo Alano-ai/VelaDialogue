@@ -12,7 +12,9 @@ import time
 import tomllib
 
 from local_env import tools, base
-from voice_turns import PROMPT, phrases
+from child_process import guard_process, stop_process
+from voice_turns import PROMPT
+from compat import StreamingChat
 
 MODEL = "qwen4-35b-a3b-ud-iq4_xs"
 HOST = "127.0.0.1"
@@ -50,7 +52,7 @@ def server_config(port, root=Path("E:/Models")):
 def strata_port(path=base.parent/"config.toml"):
     try:
         with path.open("rb") as f:
-            chat = tomllib.load(f).get("chat", {})
+            chat = tomllib.loads(f.read().decode("utf-8-sig")).get("chat", {})
     except FileNotFoundError:
         return 0
     port = chat.get("strata_port", 0) if isinstance(chat, dict) else None
@@ -59,11 +61,12 @@ def strata_port(path=base.parent/"config.toml"):
     return port
 
 
-class LocalChat:
+class LocalChat(StreamingChat):
     def __init__(self, root=Path("E:/Models")):
         self.root = root
         self.lock = threading.Lock()
         self.proc = None
+        self.release_job = None
         self.stopped = threading.Event()
         self.port = strata_port()
         self.external = bool(self.port)
@@ -79,6 +82,8 @@ class LocalChat:
             sock.bind((HOST, 0))
             self.port = sock.getsockname()[1]
         cfg = server_config(self.port, self.root)
+        if self.private_mode:
+            cfg["log"] = os.devnull
         control = BUNDLE / "control"
         python = control / "python/python.exe"
         STATE.mkdir(parents=True, exist_ok=True)
@@ -90,9 +95,10 @@ class LocalChat:
         cmd = [str(python), "-B", "-X", "utf8", "-u", "-m", "serve.server",
                "--engine", "strata", "--host", HOST, "--port", str(self.port),
                "--parallel", "1", "--config", str(config)]
-        with (STATE / "server.log").open("wb") as log:
+        with open(os.devnull if self.private_mode else STATE / "server.log", "wb") as log:
             self.proc = subprocess.Popen(cmd, cwd=control, env=env, stdin=subprocess.DEVNULL,
                                          stdout=log, stderr=log, creationflags=subprocess.CREATE_NO_WINDOW)
+            self.release_job = guard_process(self.proc)
 
     def _check_model(self):
         conn = http.client.HTTPConnection(HOST, self.port, timeout=2)
@@ -134,26 +140,16 @@ class LocalChat:
 
     def close(self):
         self.stopped.set()
+        self.cancel_pending()
         with self.lock:
-            if self.proc and self.proc.poll() is None:
-                self.proc.terminate()
-                self.proc.wait(timeout=10)
+            release, self.release_job = self.release_job, None
+            stop_process(self.proc, release)
         atexit.unregister(self.close)
 
-    def reply(self,history,question,cancel,*,prompt=None,splitter=None):
-        prompt = prompt or PROMPT
-        data=dict(messages=[dict(role='system',content=prompt),*history[-8:],dict(role='user',content=question)],
-            model=self.model,stream=True,max_tokens=180,temperature=.7,chat_template_kwargs={'enable_thinking':False})
-        c=http.client.HTTPConnection(HOST,self.port,timeout=25)
-        try:
-            c.request('POST','/v1/chat/completions',json.dumps(data),self.headers)
-            r=c.getresponse()
-            if r.status!=200:raise RuntimeError(f'本地模型请求失败 {r.status}')
-            def tokens():
-                for line in r:
-                    if cancel() or line.strip()==b'data: [DONE]':break
-                    if line.startswith(b'data:'):
-                        for choice in json.loads(line[5:]).get('choices',[]):
-                            yield choice.get('delta',{}).get('content') or ''
-            yield from (splitter or phrases)(tokens())
-        finally:c.close()
+    def reply(self, history, question, cancel, *, prompt=None, splitter=None):
+        data = dict(messages=[dict(role="system", content=prompt or PROMPT), *history[-8:],
+                              dict(role="user", content=question)],
+                    model=self.model, stream=True, max_tokens=180, temperature=.7,
+                    chat_template_kwargs={"enable_thinking": False})
+        yield from self.stream(HOST, self.port, "/v1/chat/completions", data,
+                               self.headers, cancel, splitter, timeout=25)

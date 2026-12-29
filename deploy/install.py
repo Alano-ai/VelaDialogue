@@ -121,7 +121,7 @@ def prepare(shard):
 
 def gpu():
     uv = cfg.TOOLS / "uv-0.13.15/uv.exe"
-    subprocess.run([uv, "pip", "install", "--python", sys.executable, "-r", HERE/"gpu.txt"], check=True)
+    subprocess.run([uv, "pip", "install", "--python", sys.executable, "--require-hashes", "-r", HERE/"gpu.lock"], check=True)
     subprocess.run([sys.executable, "-I", "-c",
         "import torch, qwen_tts; assert torch.cuda.is_available(), 'CUDA unavailable'"], check=True)
 

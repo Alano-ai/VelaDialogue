@@ -3,9 +3,10 @@ from collections import deque
 from math import gcd
 
 import numpy as np
-from scipy.signal import resample_poly
+from scipy.signal import firwin, resample_poly
 
 from voice_turns import RATE, FRAME
+from echo_path import EchoPath
 
 
 class EchoGuard:
@@ -14,7 +15,12 @@ class EchoGuard:
         div = gcd(speaker_rate, RATE)
         self.up, self.down = RATE // div, speaker_rate // div
         self.window = np.hanning(FRAME).astype(np.float32)
+        self.path = EchoPath()
         self.played = deque(maxlen=60)
+        self._blocks, self._samples = (), None
+        scale = max(self.up, self.down)
+        self._fir = (firwin(20 * scale + 1, 1 / scale, window=("kaiser", 5.)).astype(np.float32)
+                     if scale > 1 else None)
         self.delays = deque(maxlen=25)
         self.gains = deque(maxlen=19)
         self.recent = 0
@@ -25,9 +31,45 @@ class EchoGuard:
         self.played.append(samples.copy())
 
     def snapshot(self):
-        # Capture the current references with each mic frame. Qt may drain
+        # Capture the current references with each mic frame. The session may drain
         # several frames in a burst after recognition or a delayed timer tick.
         return tuple(self.played)
+
+    def _resample(self, blocks):
+        samples = np.concatenate(blocks)
+        if self._fir is None or not np.any(samples):
+            return samples if self._fir is None else np.zeros(
+                (len(samples)*self.up+self.down-1)//self.down, dtype=np.float32)
+        return resample_poly(samples, self.up, self.down, window=self._fir)
+
+    def _reference_window(self, blocks):
+        """Reuse the unchanged middle of overlapping 10 ms speaker snapshots.
+
+        Each input block is immutable and longer than the FIR half-width. Recompute
+        the first and last retained blocks because their neighbours changed.
+        Irregular block sizes, missing snapshots and resets use a full resample.
+        """
+        old, cached = self._blocks, self._samples
+        width = len(blocks[0])
+        fixed = (width >= 32 and width % self.down == 0 and
+                 all(len(block) == width for block in blocks))
+        if fixed and old and len(old[0]) == width:
+            start = next((i for i, b in enumerate(old) if b is blocks[0]), len(old))
+            overlap = len(old) - start
+            if (3 <= overlap <= len(blocks) and
+                    all(a is b for a, b in zip(old[start:], blocks))):
+                if not start and overlap == len(blocks):
+                    return cached
+                step = width*self.up//self.down
+                result = np.empty(step*len(blocks), dtype=np.float32)
+                result[:step] = self._resample(blocks[:2])[:step] if start else cached[:step]
+                result[step:(overlap-1)*step] = cached[(start+1)*step:-step]
+                result[(overlap-1)*step:] = self._resample(blocks[overlap-2:])[step:]
+                self._blocks, self._samples = blocks, result
+                return result
+        result = self._resample(blocks)
+        self._blocks, self._samples = (blocks, result) if fixed else ((), None)
+        return result
 
     def filter(self, mic, reference=None):
         self.leak = self.near = False
@@ -36,16 +78,19 @@ class EchoGuard:
         n = len(mic)
         if reference is None:
             reference = self.snapshot()
-        if power < n*1e-8 or not reference:
+        if not reference:
             return mic
-        refs = np.concatenate(reference)
-        if not np.any(refs):
+        ref = self._reference_window(reference)
+        near = self.path.observe(mic, ref, reference)
+        if near is not None:
+            self.near = True
+            return near
+        if not np.any(ref):
             self.delays.clear()
             self.gains.clear()
             self.recent = 0
             return mic
-        ref = resample_poly(refs, self.up, self.down)
-        if len(ref) < n:
+        if power < n*1e-8 or len(ref) < n:
             return mic
         # Normalised correlation, also handling reversed loudspeaker polarity.
         energy = np.cumsum(np.r_[0., ref*ref], dtype=np.float64)

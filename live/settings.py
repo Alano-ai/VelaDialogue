@@ -3,7 +3,6 @@ import json
 import os
 from pathlib import Path
 import re
-import tempfile
 import tomllib
 from urllib.parse import urlsplit
 
@@ -16,7 +15,7 @@ PREPARED = Path("strata-engine/Qwen4-35B-A3B-UD-IQ4_XS-0.1.84")
 TRUNK = "trunk40-UD-IQ4_XS.gguf"
 PROFILE = "expert-profile-40x256.bin"
 ASR_DIR = "sherpa-onnx/sense-voice-zh-en-ja-ko-yue-int8-2025-09-09"
-MELO = "csukuangfj/vits-melo-tts-zh_en/verified.int8.onnx"
+MELO = "csukuangfj/vits-melo-tts-zh_en/model.onnx"
 SMALL = "Qwen/Qwen2.5-0.5B-Instruct-GGUF/qwen2.5-0.5b-instruct-q4_k_m.gguf"
 
 
@@ -83,14 +82,18 @@ def selected(path=SELECTION, *, environment=True):
 
 def save(s, path=SELECTION):
     validate(s)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False, mode="w", encoding="utf8") as f:
-        json.dump(s, f, ensure_ascii=False, indent=2)
-    Path(f.name).replace(path)
+    from preferences import write_json
+    write_json(path, s)
 
 
 def voice_dir(s):
-    size = s["size"] or tomllib.loads((ROOT/"config.toml").read_text(encoding="utf-8-sig")).get("voice", {}).get("tts_size", "1.7B")
+    try:
+        voice = tomllib.loads((ROOT/"config.toml").read_text(encoding="utf-8-sig")).get("voice", {})
+    except FileNotFoundError:
+        voice = {}
+    if not isinstance(voice, dict):
+        raise ValueError("config.toml 的 voice 需要为表")
+    size = s["size"] or voice.get("tts_size", "1.7B")
     return resolve(s["custom_voice"] or f"Qwen/Qwen3-TTS-12Hz-{size}-CustomVoice")
 
 
@@ -123,8 +126,12 @@ def speech_files(s):
         yield model.parent / "tokens.txt"
         yield model.parent / "lexicon.txt"
     else:
-        yield voice_dir(s) / "config.json"
-        yield voice_dir(s) / "model.safetensors"
+        folder = voice_dir(s)
+        for name in ("config.json", "model.safetensors", "vocab.json", "merges.txt",
+                     "tokenizer_config.json", "preprocessor_config.json", "generation_config.json",
+                     "speech_tokenizer/config.json", "speech_tokenizer/model.safetensors",
+                     "speech_tokenizer/preprocessor_config.json"):
+            yield folder / name
     yield vad_dir() / "silero-vad-v6.2/silero_vad.onnx"
 
 
@@ -139,7 +146,7 @@ def required(s):
             yield STRATA / "control/python/python.exe"
             yield STRATA / "q4engine/strata.exe"
             yield library() / "unsloth/Qwen4-35B-A3B-GGUF/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf"
-            for file in (TRUNK, PROFILE, "pack/native_experts.txt", "pack/dense.bin", "pack/tokenizer/vocab.json"):
+            for file in (TRUNK, PROFILE, "pack/index.txt", "pack/native_experts.txt", "pack/dense.bin", "pack/tokenizer/vocab.json"):
                 yield library() / PREPARED / file
 
 

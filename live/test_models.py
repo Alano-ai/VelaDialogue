@@ -119,24 +119,29 @@ class ModelTests(unittest.TestCase):
         emit.assert_not_called()
         voice.tts.generate.assert_called_once()
 
-    def test_picker(self):
-        os.environ["QT_QPA_PLATFORM"] = "offscreen"
-        from PySide6.QtWidgets import QApplication, QPushButton, QComboBox
+    def test_native_panel(self):
         import manage
-        app = QApplication.instance() or QApplication([])
-        with patch.object(cfg, "selected", return_value=cfg.preset("starter")), \
-                patch.object(manage, "check"), patch.object(cfg, "save") as save:
-            window = manage.dialog()
-            buttons = {b.text(): b for b in window.findChildren(QPushButton)}
-            buttons["Qwen4 + Serena"].click()
-            box = next(b for b in window.findChildren(QComboBox) if b.findData("api") >= 0)
-            box.setCurrentIndex(box.findData("api"))
+        with tempfile.TemporaryDirectory() as d, patch.object(cfg, "SELECTION", Path(d)/"m.json"), \
+                patch.object(cfg, "selected", return_value=cfg.preset("starter")), \
+                patch.object(manage, "PREFERENCES", Path(d)/"prefs.json"), \
+                patch.object(manage, "check") as check:
+            backend = manage.Backend()
+            init = backend.initial()
+            self.assertFalse({"notes", "rows", "token", "key"} & init.keys())
+            model = init["presets"]["qwen4"]
+            model["chat"] = "api"
             with patch.object(manage, "model_ids", return_value=["test-llm"]):
-                buttons["读取列表"].click()
-            buttons["保存选择"].click()
-            state = save.call_args.args[0]
-            self.assertEqual((state["chat"], state["model"], state["voice"]), ("api", "test-llm", "serena"))
-            window.close()
+                model["model"] = backend.request(dict(action="list", url=model["url"]))["models"][0]
+            prefs = dict(init["prefs"], color="ocean")
+            backend.request(dict(action="save", selection=model, prefs=prefs))
+            check.assert_called_once_with(model)
+            state = json.loads(cfg.SELECTION.read_text(encoding="utf8"))
+            self.assertEqual((state["chat"],state["model"],state["voice"]), ("api","test-llm","serena"))
+            self.assertEqual(manage.Preferences.load(manage.PREFERENCES).color,"ocean")
+            manage.PREFERENCES.write_text("{}",encoding="utf8")
+            with self.assertRaisesRegex(ValueError,"更新"):
+                backend.request(dict(action="save", selection=model, prefs=prefs))
+            self.assertEqual(backend.dispatch('{"action":"bad"}')["kind"], "error")
 
 
 class InstallerTests(unittest.TestCase):

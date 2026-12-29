@@ -1,6 +1,7 @@
 """Check links and the small, explicit public media inventory without network access."""
 from pathlib import Path
 from html.parser import HTMLParser
+import argparse
 import hashlib
 import json
 import re
@@ -11,7 +12,22 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT/"site"
 HOST = "https://alano-ai.github.io/VelaDialogue/"
 REPO = "https://github.com/Alano-ai/VelaDialogue/"
-files = set(subprocess.check_output(["git", "ls-files"], cwd=ROOT).decode().splitlines())
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--worktree", action="store_true",
+                    help="check public files on disk without verifying the Git index")
+args = parser.parse_args()
+if args.worktree:
+    allowed = ("site", "docs", "benchmarks", "orb/src", "orb/audio/src", "orb/settings/src",
+               "live", "deploy", ".github")
+    paths = [p for p in ROOT.iterdir() if p.is_file()]
+    paths.extend(p for name in allowed for p in (ROOT/name).rglob("*") if p.is_file())
+    for name in ("orb", "orb/settings", "orb/audio"):
+        paths.extend(p for p in (ROOT/name).iterdir() if p.is_file())
+    files = {p.relative_to(ROOT).as_posix() for p in paths if "__pycache__" not in p.parts}
+    print("Checking local public files only. CI checks the tracked inventory.")
+else:
+    tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode("utf8")
+    files = set(tracked.rstrip("\0").split("\0"))
 expected = {"site/" + p for p in (
     "index.html", "app.js", "style.css", ".nojekyll", "brand/mark.svg", "brand/banner.png",
     "brand/idle.png", "brand/listen.png", "brand/speak.png", "brand/social.png",

@@ -1,72 +1,66 @@
 [![VelaDialogue · Local Mandarin voice conversations](../site/brand/banner.png)](https://alano-ai.github.io/VelaDialogue/?lang=en)
 
-<div align="center">
+**[Listen online](https://alano-ai.github.io/VelaDialogue/?lang=en#listen) · [Windows releases](https://github.com/Alano-ai/VelaDialogue/releases) · [中文](../README.md) · [Discussions](https://github.com/Alano-ai/VelaDialogue/discussions)**
 
-**[Listen online](https://alano-ai.github.io/VelaDialogue/?lang=en#listen) · [Watch the 37-second demo](https://alano-ai.github.io/VelaDialogue/?lang=en#film) · [Windows ZIP](https://github.com/Alano-ai/VelaDialogue/releases/download/v0.2.0/VelaDialogue-v0.2.0-Windows.zip) · [中文](../README.md) · [Discussions](https://github.com/Alano-ai/VelaDialogue/discussions)**
-
-[![Windows tests](https://github.com/Alano-ai/VelaDialogue/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Alano-ai/VelaDialogue/actions/workflows/test.yml)
-[![Preview](https://img.shields.io/badge/preview-v0.2.0-7966c9)](https://github.com/Alano-ai/VelaDialogue/releases/tag/v0.2.0)
-[![License](https://img.shields.io/badge/license-Apache--2.0-2d827b)](../LICENSE)
-
-</div>
-
-# VelaDialogue · Local Mandarin voice conversations
+# VelaDialogue 1.0.0
 
 “If today is Friday…” Pause. “What day is the day after tomorrow?”
 
-A voice assistant can lose the premise before you hear a single word. VelaDialogue can draft a reply during the pause and hold back playback. When you continue, it discards that draft and transcribes both parts together. Once the reply starts, you can interrupt it by speaking.
+VelaDialogue can start drafting during a pause and discard an unplayed answer if you continue. Once it starts talking, you can interrupt it by speaking. Chat, speech recognition and speech synthesis run locally with the built-in profiles. You can also select your own local service.
 
-This open-source Windows research framework lets you keep turn detection, echo handling and playback while changing the chat, speech recognition or synthesis model.
+![Idle, listening, thinking and speaking with the default theme](orb-states.png)
 
-## Hear the difference
+## Start on Windows x64
 
-| Selected synthetic replay | What to listen for |
+Extract `VelaDialogue-v1.0.0-Windows.zip` into a writable folder. The desktop package includes a Rust + wgpu orb, a native settings window and a WASAPI audio library. First setup downloads Python, the selected runtime and model files. Read the [third-party information](../THIRD_PARTY.md) before installation.
+
+| Entry point | Purpose |
 | --- | --- |
-| [Pause](https://alano-ai.github.io/VelaDialogue/?lang=en&clip=pause#listen) | A 640 ms gap after “Friday”. Does the answer keep the premise? |
-| [Interruption](https://alano-ai.github.io/VelaDialogue/?lang=en&clip=stop#listen) | “Wait a second” cuts a bedtime story short. |
-| [Follow-up](https://alano-ai.github.io/VelaDialogue/?lang=en&clip=mint#listen) | A new sprout prompts a question about the wait. |
-| [Tone](https://alano-ai.github.io/VelaDialogue/?lang=en&clip=calm#listen) | A tired speaker gets a short, soft reply. |
+| [Preview-Orb.cmd](../Preview-Orb.cmd) | Preview the animation without models or audio devices. Click to change state, press A to cycle, Escape to exit |
+| [Start-Voice.cmd](../Start-Voice.cmd) | Start a real session. In a fresh folder this installs the CPU starter with Qwen2.5 0.5B and MeloTTS. Assets total about 936 MB before Python packages. Allow 4 GB |
+| [Setup-Qwen4.cmd](../Setup-Qwen4.cmd) | Install and select Strata, Qwen4 35B A3B UD-IQ4_XS and Serena 1.7B. Allow 75 GB. The reference GPU is an RTX 3090 with 24 GiB and a driver that supports the CUDA 13 engine |
+| [Models.cmd](../Models.cmd) | Configure models, audio devices, response timing, speaking speed, appearance, captions, privacy, history and memory. The desktop UI is in Chinese |
 
-Ryan reads fictional prompts. SenseVoice transcribes them, Qwen4 writes the replies and Serena speaks them. These clips preserve the waits within each take. They are selected model replays with simulated audio devices. Self-corrections and long pauses can still cause an early response. [Recording notes](DEMO.md) · [Download the video](https://alano-ai.github.io/VelaDialogue/media/VelaDialogue.mp4) · [English captions](../site/media/en.vtt)
+A source checkout requires an x64 Windows Rust toolchain with a linker. Run [Build-Orb.cmd](../Build-Orb.cmd) from the project root. The renderer needs Direct3D 12 or Vulkan. DirectComposition is preferred. To try layered rendering, set `$env:VELA_RENDERER = 'layered'` in your PowerShell session before launching the app. See the [desktop build guide](../orb/README.md).
 
-## Run on Windows x64
+## Controls
 
-[Download the v0.2.0 ZIP](https://github.com/Alano-ai/VelaDialogue/releases/download/v0.2.0/VelaDialogue-v0.2.0-Windows.zip) and extract it into a writable folder. Check the [release checksum](https://github.com/Alano-ai/VelaDialogue/releases/tag/v0.2.0) and [third-party terms](../THIRD_PARTY.md). First setup uses the internet, curl.exe and Windows PowerShell. The installer places Python 3.11 and dependencies under `.tools`. Set the process variable `VELA_MODELS` before setup and launch to reuse a shared model library.
+**The microphone starts off.** Once the orb is idle, click it or press Space while focused to start a call. Repeat to hang up. Drag with the left button to move it. Right-click the orb or tray icon for settings, call controls or exit. An optional Ctrl + Alt + V shortcut toggles the call. Escape interrupts an answer when interruptions are enabled.
 
-| Goal | Double-click | Requirements |
-| --- | --- | --- |
-| Try the CPU starter | [Start-Voice.cmd](../Start-Voice.cmd) | Qwen2.5 0.5B, MeloTTS, Silero, SenseVoice and llama.cpp total about 820 MB before Python packages. Allow 4 GB. |
-| Reproduce the demo setup | [Setup-Qwen4.cmd](../Setup-Qwen4.cmd) | Strata, Qwen4 35B A3B UD-IQ4_XS and Serena 1.7B. Allow 75 GB. Tested on an RTX 3090 with 24 GiB and a driver compatible with CUDA 13. |
-| Change installed models | [Models.cmd](../Models.cmd) | Pick a GGUF, the Strata preset or a local OpenAI-compatible server. Save and restart the orb. |
+Say “等一下” to stop an answer, “嗯嗯” to acknowledge it or “不对，改成周五” to make a correction. Room echo, background speech and overlapping voices can affect recognition. When an active call loses its device the app can attempt to reconnect up to three times. Hang up to cancel recovery. Selecting an explicit microphone prevents automatic fallback to a different input.
 
-Click the blue orb or press Space to start or end a call. Speak or press Escape to interrupt. Right-click to quit. Set `voice.interruptions = false` in [config.toml](../config.toml) to disable interruptions.
+Settings apply while idle or after hanging up. The app rechecks saved preferences before connecting. A reload leaves the orb idle, and unreadable settings prevent the call from starting. For manual edits to [config.toml](../config.toml), restart the app. Use `voice.interruptions = false` to turn off both voice interruption and Escape when the setting follows the configuration file.
 
-**Privacy** · The microphone starts off. The desktop app keeps up to 100 recent turns in plain text in `private/conversations.json`. It does not retain call recordings. A configured chat server receives transcripts and up to four previous turns. Use a server you trust.
+![Model selection with the high-end profile](settings.png)
 
-## Bring your own local model
+## Configure models and storage
 
-1. For a server such as Ollama or LM Studio, load a chat model and choose 本机服务 in the Chinese-language picker. Enter a URL such as `http://127.0.0.1:11434/v1` and the exact model ID, or click 读取列表 to discover models. Optional credentials come from `VELA_LOCAL_API_KEY`.
-2. Keep the default speech components or switch to compatible sherpa-onnx Whisper, VITS or Qwen3-TTS CustomVoice. For CUDA speech with another chat model run `Setup.cmd --serena --no-start`. Dynamic delivery requires the 1.7B CustomVoice model.
-3. Save with 保存选择, quit and reopen the orb. Keep external services running. Use `Models.cmd doctor` to check files and, with the orb closed, `Models.cmd probe` to replay a synthetic turn without opening audio devices.
+The CPU profile runs a local GGUF model through llama.cpp. The high-end profile uses Strata and Qwen3-TTS via CUDA. Both use Silero and SenseVoice. You can select a compatible Whisper export, another VITS model or a local OpenAI-compatible HTTP service on a loopback address. Set `VELA_LOCAL_API_KEY` in the launch environment if that service requires a key. Built-in services use temporary credentials and stop on exit. A separately managed service keeps running.
 
-[Setup reference](SETUP.md) · [Chat adapter](../live/compat.py) · [Speech adapters](../live/providers.py) · [Turn detection](../live/voice_turns.py) · [Playback](../live/voice_session.py) · [Echo handling](../live/echo_guard.py)
+The default shared model library is `.cache\VelaDialogue\models` under your account. A pre-existing `E:\Models\models.json` selects the corresponding library. `VELA_MODELS` overrides both. Set it for installation and each subsequent launch.
 
-## What we measured
+```powershell
+$env:VELA_MODELS = 'D:\Models'
+.\Setup.cmd --no-start
+.\Models.cmd doctor
+.\Models.cmd probe
+.\Start-Voice.cmd
+```
 
-Historical v0.1.0 results on one Windows machine with an RTX 3090, Qwen4 and Serena. These measurements cover the original experiment, separate from the demo clips and the CPU starter.
+Run the probe with the orb closed. It sends a fictional test prompt through the selected models and uses the Rust virtual audio queues without opening the microphone. A custom service will receive the test text. To select a previously installed profile, use `Models.cmd use starter` or `Models.cmd use qwen4`.
 
-| Measure | Before | v0.1.0 |
-| --- | ---: | ---: |
-| Median time from final input sound to first output sound | 1,227 ms | **830 ms** |
-| P95 | 1,397 ms | **1,099 ms** |
-| Replies within one second | 0/24 | **20/24** |
-| Early commits on long pauses | 4/4 | **0/4** |
-| Early commits on spoken questions | 5/10 | **0/10** |
+## Data controls
 
-Timing uses 24 warm synthetic replays with simulated callbacks. The two separate early-commit groups cover 14 more inputs. Neither version spoke early on the 38 paired inputs, though the earlier version committed nine partial turns. These development samples cannot predict performance in other rooms. Early generation can waste compute.
+The app processes call audio in memory. By default it stores the last 100 text turns in `private/conversations.json` as plain text. Only fully played phrases count toward the saved reply. The retention limit is adjustable from 0 to 500. Private mode stops new history entries and disables memory access during calls. It leaves existing files intact. The history and memory pages let you review and delete existing information separately.
 
-Use Python 3.11 to recalculate the [timing data](../benchmarks/README.md) with `python benchmarks/summarize.py`. For model-free tests, install `requirements-test.txt` in a virtual environment and run `python -B -X utf8 -m unittest discover -s live -p "test_*.py"`.
+Hanging up clears temporary context and captions. Long-term memory is off by default. If enabled, “记住我叫小林” explicitly stores a name and “忘记我的名字” removes it. Up to 32 editable notes are stored in `private/memory.json`. Custom services receive the current transcript, style preferences, up to four recent turns and limited earlier context. Sharing stored notes requires a separate opt-in. Check how your service handles data and logs.
 
-[Report a reproducible example](https://github.com/Alano-ai/VelaDialogue/issues/new/choose) · [Contributing](../CONTRIBUTING.md) · [Code of conduct](../CODE_OF_CONDUCT.md) · [Media kit](launch/README.md) · [Security](../SECURITY.md)
+## Evidence and limits
 
-Original code is under [Apache-2.0](../LICENSE). Models, voices and dependencies retain their [own terms](../THIRD_PARTY.md). Please keep conversations, recordings and keys out of public issues.
+The [historical demo](https://alano-ai.github.io/VelaDialogue/?lang=en#film) uses synthetic dialogue and the UI available when it was recorded. The packaged application was measured with real models and virtual Rust audio queues. On this test machine the median and P95 from end of input to audible output were 744 and 990 ms for the CPU starter and 989 and 1,362 ms for Qwen4 with Serena. Each profile had 24 regular trials and 12 pause or correction trials. None committed early. The built-in arithmetic and relative weekday rules answered two of the 24 regular questions on each profile. The medians for the remaining 22 were 795 and 998 ms respectively. [Package timings](../benchmarks/native-v1.csv) and [paired development data](../benchmarks/voice-v1.csv) are reported separately.
+
+A [continuous-call series](../benchmarks/continuous-v1.csv) used a second synthesis of the same 18 inputs. Both profiles interrupted a correction on the first run. Another CPU trial treated a leading hesitation as a separate answer to a question. After adjusting both waits, each profile completed 18/18 turns on the final run. Median onset with context was 901 ms on CPU and 1,348 ms on the high-end profile. One high-end reply had a 90 ms gap with an empty output queue.
+
+The sample was used for tuning. Latency depends on model choice, load and random sampling. The tests do not measure physical speaker delay or guarantee answer quality. See the [numerical data and method](../benchmarks/README.md), [acceptance notes](ACCEPTANCE.md) and [historical timing study](TURN_TIMING.md). Recalculate the tables with `python benchmarks/summarize_v1.py` using Python 3.11 and its standard library.
+
+[Contributing](../CONTRIBUTING.md) · [Code of conduct](../CODE_OF_CONDUCT.md) · [Privacy and reporting](../SECURITY.md) · [Apache-2.0](../LICENSE)

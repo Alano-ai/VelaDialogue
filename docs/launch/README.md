@@ -1,6 +1,6 @@
 # VelaDialogue · 宣传素材 / Media kit
 
-[官网](https://alano-ai.github.io/VelaDialogue/) · [English](https://alano-ai.github.io/VelaDialogue/?lang=en) · [仓库](https://github.com/Alano-ai/VelaDialogue) · [下载 Windows 预览版](https://github.com/Alano-ai/VelaDialogue/releases/download/v0.2.0/VelaDialogue-v0.2.0-Windows.zip)
+[官网](https://alano-ai.github.io/VelaDialogue/) · [English](https://alano-ai.github.io/VelaDialogue/?lang=en) · [仓库](https://github.com/Alano-ai/VelaDialogue) · [Windows 版本列表](https://github.com/Alano-ai/VelaDialogue/releases)
 
 ## 标志与演示
 

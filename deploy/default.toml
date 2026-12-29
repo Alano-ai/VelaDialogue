@@ -1,0 +1,10 @@
+# 本文件随发布包提供，模型和个人偏好可以通过 Models.cmd 管理。
+[voice]
+interruptions = true
+tts_size = "1.7B"
+dynamic_tone = true
+instruct = ""
+
+[chat]
+# 0 由桌面端启动本机 Strata。非零端口仅连接独立的本机 Strata 进程。
+strata_port = 0

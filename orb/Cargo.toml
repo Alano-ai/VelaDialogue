@@ -1,0 +1,32 @@
+[workspace]
+members = ["audio", "settings"]
+resolver = "2"
+
+[package]
+name = "vela-orb"
+version = "1.0.0"
+edition = "2021"
+publish = false
+license = "Apache-2.0"
+
+[dependencies]
+wgpu = { version = "25.0.2", default-features = false, features = ["dx12", "vulkan", "wgsl"] }
+pollster = "0.4"
+png = "0.17"
+bytemuck = "1"
+serde_json = "1"
+windows = { version = "0.58", features = [
+    "Win32_Graphics_DirectComposition", "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Direct2D_Common", "Win32_Graphics_Direct3D11",
+] }
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader",
+    "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Shell", "Win32_System_SystemInformation",
+] }
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = true

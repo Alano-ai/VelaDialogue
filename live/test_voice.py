@@ -1,5 +1,6 @@
 """Run with the project runtime. No devices, microphone access, or network."""
 import queue
+import sys
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -452,7 +453,7 @@ class VoiceTests(unittest.TestCase):
         s.interruptions = False
         s.busy = True
         s.player = Playback()
-        s.turns = Mock()
+        s.turns = Mock(forced=False, preview=None)
         s.bus = queue.SimpleQueue()
         active = SimpleNamespace(active=True)
         s.audio = SimpleNamespace(q=queue.Queue(), overrun=False, speaker=active, mic=active)
@@ -520,44 +521,92 @@ class VoiceTests(unittest.TestCase):
             s.onset()
             self.assertEqual(s.player.paused, enabled)
 
-    def test_orb(self):
-        import os
-        os.environ["QT_QPA_PLATFORM"] = "offscreen"
-        from voice_app import Window, QApplication
-        from PySide6.QtWidgets import QLabel, QPushButton
-        from PySide6.QtCore import Qt
-        app = QApplication.instance() or QApplication([])
+    def test_live_orb_controls(self):
+        from voice_app import Controller
         for enabled in (True, False):
-            s = Mock(audio=None, busy=False, interruptions=enabled, bus=queue.SimpleQueue())
-            w = Window(s)
-            w.show()
-            self.assertTrue(w.windowFlags() & Qt.FramelessWindowHint)
-            self.assertTrue(w.testAttribute(Qt.WA_TranslucentBackground))
-            self.assertFalse(w.findChildren(QLabel) or w.findChildren(QPushButton))
-            self.assertEqual(w.shortcut.isEnabled(), enabled)
-            w.toggle()
+            s = Mock(audio=None, busy=False, draft=None, interruptions=enabled, bus=queue.SimpleQueue())
+            w = Controller(s)
+            w.command("start")
             s.start.assert_not_called()
             s.bus.put(("ready", ""))
             w.tick()
-            self.assertEqual(w.mode, "idle")
+            self.assertEqual(w.snapshot(), ("idle", 0))
             s.start.assert_not_called()
-            w.toggle()
+            w.command("start")
             s.start.assert_called_once()
-            s.audio = SimpleNamespace(input_level=.4, output_level=.6)
+            s.audio = SimpleNamespace(input_level=.0625, output_level=.6)
+            w.command("start")
+            s.start.assert_called_once()
             s.busy = True
-            for mode in ["listen", "think", "speak"]:
+            for mode, energy in [("listen", 500), ("think", 0), ("speak", 1000)]:
                 s.bus.put(("state", mode))
                 w.tick()
-                w.animate()
-                self.assertEqual(w.mode, mode)
-                self.assertFalse(w.grab().isNull())
-            self.assertGreater(w.energy, 0)
-            w.interrupt()
+                self.assertEqual(w.snapshot(), (mode, energy))
+            w.command("interrupt")
             self.assertEqual(s.cancel.called, enabled)
-            w.toggle()
+            w.command("hangup")
             s.disconnect.assert_called_once()
-            w.close()
-            s.close.assert_called_once()
+
+    def test_live_interrupt_before_first_pcm(self):
+        from voice_app import Controller
+        s = self.turn_session("你好")
+        w = Controller(s)
+        s.bus.put(("ready", ""))
+        w.tick()
+        self.push_frames(s, 8, True)
+        self.push_frames(s, 4)
+        key = s.epoch
+        self.assertEqual(s.draft, "你好")
+        self.assertFalse(s.busy)
+        w.command("interrupt")
+        self.assertIsNone(s.draft)
+        self.assertFalse(s.player.append(key, "过期", np.ones(240)))
+        s.journal.record.assert_not_called()
+
+    def test_live_device_failure_and_hangup(self):
+        from voice_app import Controller
+        s = Mock(audio=None, bus=queue.SimpleQueue())
+        w = Controller(s)
+        s.bus.put(("ready", ""))
+        w.tick()
+        s.start.side_effect = OSError("device")
+        w.command("start")
+        self.assertEqual(w.snapshot(), ("error", 0))
+        w.error_until = 0
+        s.audio = SimpleNamespace(input_level=0.)
+        s.bus.put(("state", "overrun"))
+        w.tick()
+        self.assertEqual(w.snapshot(), ("error-open", 0))
+        s.disconnect.side_effect = lambda: setattr(s, 'audio', None)
+        w.command("hangup")
+        self.assertEqual(w.snapshot(), ("idle", 0))
+        s.bus.put(("fatal", "test"))
+        with self.assertRaisesRegex(RuntimeError, "test"):
+            w.tick()
+
+    def test_live_window_exit_closes_session(self):
+        from voice_app import run_session
+        from unittest.mock import patch
+        orb = Mock()
+        orb.closed.is_set.return_value = False
+        orb.serve.side_effect = BrokenPipeError()
+        with patch("voice_session.VoiceSession") as session:
+            with self.assertRaises(BrokenPipeError):
+                run_session(orb)
+            session.return_value.close.assert_called_once()
+
+    @unittest.skipUnless(sys.platform == "win32", "Win32 file handles")
+    def test_live_single_instance(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from voice_app import single_instance
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "dialogue.lock"
+            with single_instance(path) as first:
+                self.assertTrue(first and path.exists())
+                with single_instance(path) as duplicate:
+                    self.assertFalse(duplicate)
+            self.assertFalse(path.exists())
 
     def test_log_retention_across_launches(self):
         from turn_log import TurnLog

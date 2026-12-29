@@ -13,7 +13,11 @@ ASR_FOLDER = "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09"
 
 class Ear:
     def __init__(self, weights: Path, *, threads=4, folder=None, backend="sensevoice"):
-        path = folder or weights / ASR_FOLDER
+        from engine.paths import model_folder
+        with model_folder(folder or weights / ASR_FOLDER) as path:
+            self._load(path, backend, threads)
+
+    def _load(self, path, backend, threads):
         if backend == "whisper":
             self.rec = sherpa.OfflineRecognizer.from_whisper(
                 encoder=str(path/"encoder.onnx"), decoder=str(path/"decoder.onnx"),

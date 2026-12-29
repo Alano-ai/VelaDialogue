@@ -1,11 +1,18 @@
 """Choose local backends without touching the microphone or running session."""
 import argparse
+from dataclasses import asdict
+import http.client
+import json
 import os
+import subprocess
 import sys
 
 import local_env
 import settings as cfg
 from compat import model_ids
+from context import notes_at, save_notes
+from preferences import HISTORY, MEMORY, PREFERENCES, Preferences, write_json
+from turn_log import history_at
 
 
 def check(s):
@@ -15,176 +22,194 @@ def check(s):
         raise ValueError("还缺少以下文件，请先完成部署。\n" + "\n".join(absent[:6]))
     if s["voice"] == "serena":
         import importlib.util
-        if not ((local_env.tools/"qwen-voice/qwen_tts").is_dir() or importlib.util.find_spec("qwen_tts")):
+        bundled = local_env.legacy and (local_env.tools/"qwen-voice/qwen_tts").is_dir()
+        if not (bundled or importlib.util.find_spec("qwen_tts")):
             raise ValueError("请运行 Setup.cmd --serena 安装 CUDA 语音依赖。")
 
 
-def dialog():
-    from PySide6.QtCore import Qt
-    from PySide6.QtWidgets import (QComboBox, QDialog, QFileDialog, QFormLayout,
-        QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QSpinBox, QVBoxLayout, QWidget)
+SECTIONS = ("models", "audio", "conversation", "appearance", "privacy", "history", "memory")
 
-    win = QDialog()
-    win.setWindowTitle("VelaDialogue · 模型选择")
-    win.setMinimumWidth(590)
-    win.setStyleSheet("""
-        QDialog { background: #101824; color: #f1f5ff; font: 10pt 'Microsoft YaHei UI' }
-        QDialog QLabel { color: #d4e0ef; padding: 3px }
-        QDialog QComboBox, QDialog QLineEdit, QDialog QSpinBox, QDialog QPushButton {
-          background: #1f3045; color: #f2f7ff; border-radius: 5px;
-          border: 1px solid #40546a; padding: 6px }
-        QDialog QComboBox QAbstractItemView {color: #f2f7ff; background: #1f3045 }
-        QDialog QPushButton:hover { background: #365077 }
-        QDialog QPushButton#save { background: #82e6cf; color: #0b2531; font-weight: bold }
-    """)
-    body = QVBoxLayout(win)
-    body.setContentsMargins(24, 18, 24, 22)
-    body.setSpacing(13)
-    title = QLabel("本机模型")
-    title.setStyleSheet("font-size: 20pt; font-weight: bold; color: white")
-    body.addWidget(title)
-    root = QLabel(str(cfg.library()))
-    root.setTextInteractionFlags(Qt.TextSelectableByMouse)
-    root.setWordWrap(True)
-    body.addWidget(root)
 
-    def button(text, fn):
-        b = QPushButton(text)
-        b.setAutoDefault(False)
-        b.clicked.connect(fn)
-        return b
+def executable():
+    for folder in ("dist", "orb/target/release", ".tools/orb-rust/target/release"):
+        file = cfg.ROOT / folder / "vela-settings.exe"
+        if file.is_file():
+            return file
+    raise FileNotFoundError("请运行 Build-Orb.cmd 构建 Rust 设置窗口。")
 
-    def row(*children):
-        panel = QWidget()
-        layout = QHBoxLayout(panel)
-        layout.setContentsMargins(0, 0, 0, 0)
-        for child in children:
-            layout.addWidget(child)
-        return panel
 
-    def combo(options, editable=False):
-        box = QComboBox()
-        box.setEditable(editable)
-        for key, text in options:
-            box.addItem(text, key)
-        return box
-
-    def picker(field, ext=None):
-        def browse():
-            if ext:
-                path = QFileDialog.getOpenFileName(win, "选择模型", str(cfg.library()), ext)[0]
-            else:
-                path = QFileDialog.getExistingDirectory(win, "选择模型目录", str(cfg.library()))
-            if path:
-                field.setText(path)
-        return row(field, button("浏览…", browse))
-
-    def discover():
-        try:
-            ids = model_ids(url.text().strip())
-            if not ids:
-                raise ValueError("服务尚未提供模型 ID，可手动填写。")
-            previous = model.currentText()
-            model.clear()
-            model.addItems(ids)
-            if previous in ids:
-                model.setCurrentText(previous)
-        except Exception as exc:
-            QMessageBox.warning(win, "无法读取列表，可手动填写 ID", str(exc))
-
-    body.addWidget(row(button("轻量 CPU", lambda: populate(cfg.preset("starter"))),
-                       button("Qwen4 + Serena", lambda: populate(cfg.preset("qwen4")))))
-    form = QFormLayout()
-    form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
-    form.setVerticalSpacing(10)
-    body.addLayout(form)
-    chat = combo([("gguf", "GGUF · llama.cpp CPU"), ("api", "本机服务 · OpenAI 兼容"),
-                  ("strata", "Strata · Qwen4 35B A3B")])
-    gguf, url = QLineEdit(), QLineEdit()
-    model = combo([], True)
-    model.lineEdit().setPlaceholderText("输入模型 ID，或从服务读取")
-    asr = combo([("sensevoice", "SenseVoice · ONNX"), ("whisper", "Whisper · sherpa-onnx")])
-    recognition = QLineEdit()
-    voice = combo([("vits", "VITS · CPU"), ("serena", "Qwen3-TTS CustomVoice · CUDA")])
-    size = combo([("", "跟随 config.toml"), ("1.7B", "1.7B"), ("0.6B", "0.6B")])
-    speaker = combo([], True)
-    speaker.addItems(["Serena", "Vivian", "Ryan", "Aiden", "Dylan", "Eric", "Ono_Anna", "Sohee", "Uncle_Fu"])
-    custom, vits = QLineEdit(), QLineEdit()
-    custom.setPlaceholderText("留空使用共享库中对应规模的目录")
-    sid = QSpinBox()
-    sid.setRange(0, 65535)
-    form.addRow("对话", chat)
-    gguf_row = picker(gguf, "GGUF (*.gguf)")
-    api_row = row(model, button("读取列表", discover))
-    form.addRow("模型文件", gguf_row)
-    form.addRow("服务地址", url)
-    form.addRow("模型 ID", api_row)
-    form.addRow("语音识别", asr)
-    form.addRow("识别目录", picker(recognition))
-    form.addRow("语音合成", voice)
-    voice_dir = picker(custom)
-    onnx = picker(vits, "ONNX (*.onnx)")
-    for label, field in [("合成文件", onnx), ("音色编号", sid), ("模型规模", size),
-                         ("音色", speaker), ("自选目录", voice_dir)]:
-        form.addRow(label, field)
-
-    def refresh():
-        for field, show in [(gguf_row, chat.currentData() == "gguf"), (api_row, chat.currentData() == "api"),
-                            (url, chat.currentData() == "api"), (onnx, voice.currentData() == "vits"),
-                            (sid, voice.currentData() == "vits"), (size, voice.currentData() == "serena"),
-                            (speaker, voice.currentData() == "serena"), (voice_dir, voice.currentData() == "serena")]:
-            form.setRowVisible(field, show)
-        win.adjustSize()
-
-    def populate(s):
-        for box, key in [(chat, "chat"), (asr, "asr"), (voice, "voice"), (size, "size")]:
-            box.setCurrentIndex(box.findData(s[key]))
-        for field, key in [(gguf, "gguf"), (url, "url"), (recognition, "recognition"),
-                           (vits, "vits"), (custom, "custom_voice")]:
-            field.setText(s[key])
-        model.setCurrentText(s["model"])
-        speaker.setCurrentText(s["speaker"])
-        sid.setValue(s["sid"])
-        refresh()
-
-    def commit():
-        s = dict(chat=chat.currentData(), gguf=gguf.text().strip(), url=url.text().strip(),
-                 model=model.currentText().strip(), asr=asr.currentData(), recognition=recognition.text().strip(),
-                 voice=voice.currentData(), vits=vits.text().strip(), sid=sid.value(), size=size.currentData(),
-                 speaker=speaker.currentText().strip(), custom_voice=custom.text().strip())
-        try:
-            check(s)
-            cfg.save(s)
-        except (ValueError, OSError) as exc:
-            QMessageBox.warning(win, "没有更改模型", str(exc))
-            return
-        win.accept()
-
-    chat.currentIndexChanged.connect(refresh)
-    voice.currentIndexChanged.connect(refresh)
-    note = "保存后退出语音球，再运行 Start-Voice.cmd。此窗口不会下载或加载模型。"
-    if os.getenv("VELA_PROFILE"):
-        note = "当前进程有 VELA_PROFILE 覆盖，请清除后再启动语音球。"
-    body.addWidget(QLabel(note))
-    save = button("保存选择", commit)
-    save.setObjectName("save")
-    body.addWidget(row(button("取消", win.reject), save))
+def stamp(path):
     try:
-        populate(cfg.selected(environment=False))
-    except (ValueError, OSError):
-        populate(cfg.preset("starter"))
-    return win
+        stat = path.stat()
+        return [stat.st_mtime_ns, stat.st_size]
+    except FileNotFoundError:
+        return None
+
+
+def revision(paths):
+    return [stamp(p) for p in paths]
+
+
+class Backend:
+    """Narrow IPC actions. The UI never needs API keys, arbitrary reads or a network."""
+    def __init__(self, section="models"):
+        self.section = section
+        self.paths = [cfg.SELECTION, PREFERENCES]
+        self.last = revision(self.paths)
+        self.history_revision = self.memory_revision = "unread"
+        self.invalid = set()
+        try:
+            self.selection = cfg.selected(cfg.SELECTION, environment=False)
+        except (ValueError, OSError):
+            self.selection = cfg.preset("starter")
+            self.invalid.add("模型")
+        try:
+            self.prefs = Preferences.load(PREFERENCES)
+        except (ValueError, OSError):
+            self.prefs = Preferences()
+            self.invalid.add("偏好")
+
+    def initial(self):
+        notices = []
+        if self.invalid:
+            notices.append("、".join(sorted(self.invalid)) + "设置无法读取，保存会替换异常配置。")
+        if os.getenv("VELA_PROFILE"):
+            notices.append("VELA_PROFILE 会覆盖已保存的模型。")
+        return dict(kind="init", section=self.section, selection=self.selection,
+                    prefs=asdict(self.prefs), root=str(cfg.library()),
+                    presets={name: cfg.preset(name) for name in ("starter", "qwen4")},
+                    notice=" ".join(notices))
+
+    def save(self, request):
+        model = cfg.validate(request["selection"])
+        prefs = Preferences.parse(request["prefs"])
+        model_dirty = model != self.selection or "模型" in self.invalid
+        prefs_dirty = self.prefs != prefs or "偏好" in self.invalid
+        if model_dirty:
+            check(model)
+        if self.last != revision(self.paths):
+            raise ValueError("设置已由其他窗口更新，请重新打开后再保存。")
+        # Never overwrite a model selection just to edit appearance. Each file
+        # is atomic. Preserve actual progress if the second disk write fails.
+        if model_dirty:
+            cfg.save(model, cfg.SELECTION)
+            self.selection = model
+            self.invalid.discard("模型")
+            self.last = revision(self.paths)
+        if prefs_dirty:
+            try:
+                prefs.save(PREFERENCES)
+            except OSError as exc:
+                if model_dirty:
+                    raise ValueError("模型选择已保存，其他偏好保存失败。请检查目录写入权限后重试。") from exc
+                raise
+            self.prefs = prefs
+            self.invalid.discard("偏好")
+            self.last = revision(self.paths)
+        return dict(kind="saved", info="设置已保存。通话中修改的设置会在挂断后应用。")
+
+    def request(self, data):
+        if not isinstance(data, dict):
+            raise ValueError("设置请求格式不正确。")
+        action = data["action"]
+        if action == "list":
+            ids = model_ids(data["url"].strip())
+            if not ids:
+                raise ValueError("本机服务没有返回模型 ID，请手动输入。")
+            return dict(kind="list", models=ids)
+        if action == "devices":
+            from native_audio import devices
+            return dict(kind=action, devices=devices())
+        if action == "check":
+            check(data["selection"])
+            return dict(kind="checked", info="已找到所选模型需要的文件。")
+        if action == "save":
+            return self.save(data)
+        if action == "history":
+            current = stamp(HISTORY)
+            rows = history_at(HISTORY)[-500:][::-1]
+            self.history_revision = current
+            return dict(kind=action, rows=rows)
+        if action == "memory":
+            current = stamp(MEMORY)
+            notes = notes_at(MEMORY)
+            self.memory_revision = current
+            return dict(kind=action, notes=notes)
+        if action in ("clear_history", "save_memory"):
+            from voice_app import single_instance
+            with single_instance(cfg.TOOLS / "call.lock") as owner:
+                if not owner:
+                    raise ValueError("请挂断通话后再修改记录或记忆。")
+                if action == "clear_history":
+                    if data.get("confirmed") is not True:
+                        raise ValueError("请再次确认清空操作。")
+                    if self.history_revision != stamp(HISTORY):
+                        raise ValueError("记录有变化，请刷新并重新确认。")
+                    write_json(HISTORY, [])
+                    self.history_revision = stamp(HISTORY)
+                    return dict(kind="history", rows=[], info="会话记录已清空。")
+                if self.memory_revision != stamp(MEMORY):
+                    raise ValueError("记忆有变化，请刷新并重新编辑。")
+                notes = data["notes"]
+                save_notes(notes, MEMORY)
+                self.memory_revision = stamp(MEMORY)
+                return dict(kind="memory", notes=notes_at(MEMORY), info="长期记忆已保存。")
+        raise ValueError("不支持的设置操作。")
+
+    def dispatch(self, line):
+        try:
+            return self.request(json.loads(line))
+        except (ValueError, TypeError, KeyError, OSError, RuntimeError, AttributeError,
+                http.client.HTTPException) as exc:
+            return dict(kind="error", message=str(exc)[:900])
+
+
+def bridge(section):
+    backend = Backend(section)
+    with subprocess.Popen([executable()], cwd=cfg.ROOT, text=True, encoding="utf-8",
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=1,
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as ui:
+        def send(message):
+            ui.stdin.write(json.dumps(message, ensure_ascii=False, allow_nan=False) + "\n")
+            ui.stdin.flush()
+
+        try:
+            send(backend.initial())
+            for line in ui.stdout:
+                send(backend.dispatch(line))
+        except BrokenPipeError:
+            pass
+        finally:
+            ui.stdin.close()
+        if ui.wait() != 0:
+            raise RuntimeError("原生设置窗口未能正常启动，请检查 dist 目录并重新构建。")
+
+
+def dialog(section):
+    from voice_app import single_instance
+    with single_instance(cfg.TOOLS/"settings.lock") as owner:
+        if owner:
+            bridge(section)
+        else:
+            import ctypes
+            from ctypes import wintypes
+            user = ctypes.windll.user32
+            user.FindWindowW.restype = wintypes.HWND
+            hwnd = user.FindWindowW(None, "VelaDialogue · 设置")
+            if hwnd:
+                user.ShowWindow(wintypes.HWND(hwnd), 9)
+                user.SetForegroundWindow(wintypes.HWND(hwnd))
+
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["doctor", "use", "list", "probe", "gui"], nargs="?", default="gui")
     parser.add_argument("name", nargs="?")
+    parser.add_argument("--section", choices=SECTIONS, default="models")
     args = parser.parse_args()
     if args.action == "gui":
-        from PySide6.QtWidgets import QApplication
-        app = QApplication(sys.argv)
-        dialog().exec()
+        dialog(args.section)
         return
     if args.action == "list":
         print(*model_ids(args.name or cfg.selected()["url"]), sep="\n")
@@ -202,11 +227,14 @@ def main():
     print("Required files found.")
     if args.action == "probe":
         from bench_voice import main as replay
-        replay(1)
+        replay(1, native=True)
 
 
 if __name__ == "__main__":
     try:
         main()
     except Exception as exc:
+        if sys.stderr is None and os.name == "nt":
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(None, str(exc)[:800], "VelaDialogue", 0x10)
         sys.exit(str(exc))
