@@ -61,7 +61,10 @@ def verify_binary(path, data):
         if len(directory.parts) <= 1:
             continue
         for prefix in (str(directory), directory.as_posix()):
-            if any(prefix.lower().encode(encoding) in folded for encoding in ("utf8", "utf-16-le")):
+            # Compare bytes consistently. UTF-16 code units can contain an
+            # ASCII uppercase byte even in a Chinese directory name.
+            if any(value.encode(encoding).lower() in folded
+                   for value in {prefix, prefix.lower()} for encoding in ("utf8", "utf-16-le")):
                 raise ValueError(f"Build path in {path}. Use Build-Orb.cmd with Cargo path remapping.")
 
 

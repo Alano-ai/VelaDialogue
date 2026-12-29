@@ -73,9 +73,11 @@ class ReleaseTests(unittest.TestCase):
         data[128:134] = b"PE\x00\x00\x64\x86"
         data[152:154] = b"\x0b\x02"
         release.verify_binary("test.exe", data)
-        for encoding in ("utf8", "utf-16-le"):
-            with self.assertRaisesRegex(ValueError, "Build path"):
-                release.verify_binary("test.exe", data+str(ROOT).encode(encoding))
+        for root in (ROOT, ROOT/"测试 Écho"):
+            for encoding in ("utf8", "utf-16-le"):
+                with self.subTest(root=root, encoding=encoding), patch.object(release, "ROOT", root):
+                    with self.assertRaisesRegex(ValueError, "Build path"):
+                        release.verify_binary("test.exe", data+str(root).encode(encoding))
         for offset in (0, 128, 132, 153):
             invalid = data.copy()
             invalid[offset] ^= 1
