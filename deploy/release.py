@@ -74,11 +74,14 @@ def check_path(path):
 
 
 def collect(root, notices):
+    # Windows TEMP may use an 8.3 alias. Resolve the trusted root once
+    # while still rejecting redirected files or directories below it.
+    root = root.resolve(strict=True)
     payload = {}
     for path in PUBLIC:
         check_path(path)
         file = root/path
-        if not file.is_file() or file.resolve() != file.absolute():
+        if not file.is_file() or file.resolve() != file:
             raise ValueError(f"Missing file or unexpected link: {path}")
         data = file.read_bytes()
         if path.endswith((".exe", ".dll")):

@@ -97,6 +97,23 @@ class ReleaseTests(unittest.TestCase):
         self.enterContext(patch.object(release, "PUBLIC", public))
         return root, release.collect(root, b"test notices")
 
+    def test_collect_accepts_an_alias_for_the_root(self):
+        root, files = self.mini_release()
+        alias = root/"deploy"/".."
+        self.assertEqual(release.collect(alias, b"test notices"), files)
+
+    def test_collect_rejects_redirected_members(self):
+        root, _ = self.mini_release()
+        member = (root/"deploy/default.toml").resolve()
+        resolve = Path.resolve
+
+        def redirect(path, *args, **kwargs):
+            actual = resolve(path, *args, **kwargs)
+            return member.with_name("other.toml") if actual == member else actual
+
+        with patch.object(Path, "resolve", redirect), self.assertRaisesRegex(ValueError, "unexpected link"):
+            release.collect(root, b"test notices")
+
     def test_repeatable_archive_and_checksum_sidecar(self):
         root, files = self.mini_release()
         self.assertFalse(any(b"personal-test-marker" in v for v in files.values()))
