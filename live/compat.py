@@ -1,15 +1,19 @@
 """OpenAI-compatible chat on loopback, optionally owning a CPU llama.cpp process."""
 import atexit
 import http.client
+import io
 import json
+import math
 import os
 import secrets
+import select
 import socket
 import subprocess
 import threading
 import time
 
 from settings import ROOT, LLAMA, endpoint, resolve
+from child_process import guard_process, stop_process
 from voice_turns import PROMPT, phrases
 
 
@@ -55,8 +59,8 @@ def visible(tokens):
             break
 
 
-def events(response, cancel):
-    if response.getheader("Content-Type", "").startswith("application/json"):
+def events(response, cancel, timing=None):
+    if getattr(response, "getheader", lambda *_: "")("Content-Type", "").startswith("application/json"):
         if not cancel():
             yield json.load(response)["choices"][0]["message"]["content"] or ""
         return
@@ -70,19 +74,110 @@ def events(response, cancel):
             return
         if data:
             obj = json.loads(data)
+            if timing:
+                stats = obj.get("timings")
+                rate = stats.get("predicted_per_second") if isinstance(stats, dict) else None
+                if isinstance(rate, (float, int)) and math.isfinite(rate) and rate > 0:
+                    timing.token_rate = round(rate, 1)
+                usage = obj.get("usage")
+                if not timing.token_rate and isinstance(usage, dict) and timing.token:
+                    count = usage.get("completion_tokens")
+                    span = time.perf_counter() - timing.token
+                    if isinstance(count, int) and count > 1 and span > 0:
+                        timing.token_rate = round((count - 1) / span, 1)
             if "error" in obj:
                 raise RuntimeError("本机服务返回生成错误")
             for choice in obj.get("choices", [])[:1]:
                 yield choice.get("delta", {}).get("content") or ""
 
 
-class CompatibleChat:
+class _CancellableRead(io.RawIOBase):
+    """Windows shutdown() alone need not wake an in-progress timed recv."""
+    def __init__(self, sock, stopped, timeout):
+        super().__init__()
+        self.sock, self.stopped, self.timeout = sock, stopped, timeout
+        # Retain a file reference even if HTTPConnection sees Connection: close.
+        self.raw = sock.makefile("rb", buffering=0)
+
+    def readable(self):
+        return True
+
+    def close(self):
+        self.raw.close()
+        super().close()
+
+    def readinto(self, buf):
+        deadline = time.monotonic() + self.timeout
+        while not self.stopped():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("等待本机对话服务超时")
+            ready, _, _ = select.select([self.sock], [], [], min(.02, remaining))
+            if ready:
+                return self.raw.readinto(buf)
+        raise ConnectionAbortedError("已取消生成")
+
+
+class StreamingChat:
+    """One outstanding request per session. Wake a blocked response read on cancel."""
+    active_socket = timing = None
+    private_mode = False
+
+    def cancel_pending(self):
+        sock = self.active_socket
+        if sock is not None:
+            try:
+                sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+    def stream(self, host, port, path, payload, auth, cancel, splitter, timeout):
+        def stopped():
+            return cancel() or self.stopped.is_set()
+
+        if stopped():
+            return
+        conn = http.client.HTTPConnection(host, port, timeout=timeout)
+
+        class ResponseSocket:
+            def __init__(self, sock):
+                self.sock = sock
+
+            def makefile(self, _mode):
+                return io.BufferedReader(_CancellableRead(self.sock, stopped, timeout))
+
+        conn.response_class = lambda sock, **kw: http.client.HTTPResponse(ResponseSocket(sock), **kw)
+        try:
+            conn.connect()
+            self.active_socket = conn.sock
+            if stopped():
+                return
+            conn.request("POST", path, json.dumps(payload), auth)
+            if stopped():
+                return
+            response = conn.getresponse()
+            if response.status != 200:
+                raise RuntimeError(f"本机模型请求失败，HTTP {response.status}")
+            for piece in (splitter or phrases)(visible(events(response, stopped, self.timing))):
+                if stopped():
+                    return
+                yield piece
+        except (OSError, http.client.HTTPException, ValueError):
+            if not stopped():
+                raise
+        finally:
+            self.active_socket = None
+            conn.close()
+
+
+class CompatibleChat(StreamingChat):
     def __init__(self, s):
         self.path = resolve(s["gguf"]) if s["chat"] == "gguf" else None
         self.model = "vela-local" if self.path else s["model"].strip()
         self.url = "" if self.path else s["url"]
         self.key = secrets.token_hex(24) if self.path else os.getenv("VELA_LOCAL_API_KEY", "")
         self.proc = None
+        self.release_job = None
         self.active_socket = None
         self.lock = threading.Lock()
         self.stopped = threading.Event()
@@ -106,10 +201,11 @@ class CompatibleChat:
                        "--no-mmproj", "--reasoning", "off"]
                 log = ROOT / "private/llama.log"
                 log.parent.mkdir(exist_ok=True)
-                with log.open("wb") as out:
+                with open(os.devnull if self.private_mode else log, "wb") as out:
                     self.proc = subprocess.Popen(cmd, cwd=LLAMA.parent, stdin=subprocess.DEVNULL,
                         stdout=out, stderr=out, env=dict(os.environ, LLAMA_API_KEY=self.key),
                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                    self.release_job = guard_process(self.proc)
             deadline = time.monotonic() + 180
             while not self.stopped.is_set():
                 if self.proc.poll() is not None:
@@ -126,26 +222,12 @@ class CompatibleChat:
             self.close()
             raise
 
-    def cancel_pending(self):
-        # Wake a blocked read even if the server is still preparing its first token.
-        sock = self.active_socket
-        if sock is not None:
-            try:
-                sock.shutdown(socket.SHUT_RDWR)
-            except OSError:
-                pass
-
     def close(self):
         self.stopped.set()
         self.cancel_pending()
         with self.lock:
-            if self.proc and self.proc.poll() is None:
-                self.proc.terminate()
-                try:
-                    self.proc.wait(timeout=8)
-                except subprocess.TimeoutExpired:
-                    self.proc.kill()
-                    self.proc.wait()
+            release, self.release_job = self.release_job, None
+            stop_process(self.proc, release)
         atexit.unregister(self.close)
 
     def reply(self, history, question, cancel, *, prompt=None, splitter=None):
@@ -156,20 +238,7 @@ class CompatibleChat:
                        messages=[dict(role="system", content=prompt or PROMPT), *history[-8:],
                                  dict(role="user", content=question)])
         if self.path:
+            payload["stream_options"] = {"include_usage": True}
             payload["chat_template_kwargs"] = {"enable_thinking": False}
-        conn = http.client.HTTPConnection(host, port, timeout=30)
-        try:
-            conn.request("POST", prefix + "/chat/completions", json.dumps(payload), headers(self.key))
-            self.active_socket = conn.sock
-            if cancel() or self.stopped.is_set():
-                return
-            r = conn.getresponse()
-            if r.status != 200:
-                raise RuntimeError(f"本机模型请求失败，HTTP {r.status}")
-            for piece in (splitter or phrases)(visible(events(r, cancel))):
-                if cancel() or self.stopped.is_set():
-                    return
-                yield piece
-        finally:
-            self.active_socket = None
-            conn.close()
+        yield from self.stream(host, port, prefix + "/chat/completions", payload,
+                               headers(self.key), cancel, splitter, timeout=30)

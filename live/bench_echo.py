@@ -8,15 +8,14 @@ import argparse
 import local_env
 import numpy as np
 from scipy.signal import fftconvolve, resample_poly, butter, sosfilt
-import soundfile as sf
 from voice_session import Audio, VoiceSession, Playback
 from voice_turns import Turns, Silero, FRAME, RATE
-from engine.speech import Ear
 
 DEST=local_env.base.parent/"private"/"serena-ab"
 
 
 def read(name):
+    import soundfile as sf
     x, rate = sf.read(DEST/name, dtype="float32")
     assert rate==24000
     return x
@@ -127,6 +126,7 @@ def replay(turns,track,room,cmd,seed,volume=1.,noise=None):
 
 
 def quiet(count=6):
+    from engine.speech import Ear
     turns=Turns(Silero(local_env.models), Ear(local_env.models,threads=1))
     rows=[]
     for room in ("desk","hall","buffer"):
@@ -145,6 +145,7 @@ def quiet(count=6):
 
 
 def ambient(count=6):
+    from engine.speech import Ear
     turns = Turns(Silero(local_env.models), Ear(local_env.models,threads=1))
     rows=[]
     for kind in ("fan","keys","rustle","chime","distant","tv"):
@@ -165,6 +166,7 @@ def ambient(count=6):
 
 
 def run(tag, count, sizes):
+    from engine.speech import Ear
     turns=Turns(Silero(local_env.models), Ear(local_env.models,threads=1))
     rows=[]
     for size in sizes:

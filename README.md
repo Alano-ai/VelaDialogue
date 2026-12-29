@@ -2,10 +2,10 @@
 
 <div align="center">
 
-**[官网试听](https://alano-ai.github.io/VelaDialogue/#listen) · [37 秒演示](https://alano-ai.github.io/VelaDialogue/#film) · [下载 Windows 版](https://github.com/Alano-ai/VelaDialogue/releases/download/v0.2.0/VelaDialogue-v0.2.0-Windows.zip) · [English](docs/EN.md) · [参与讨论](https://github.com/Alano-ai/VelaDialogue/discussions)**
+**[在线试听](https://alano-ai.github.io/VelaDialogue/#listen) · [Windows 版本列表](https://github.com/Alano-ai/VelaDialogue/releases) · [安装与模型](docs/SETUP.md) · [English](docs/EN.md) · [参与讨论](https://github.com/Alano-ai/VelaDialogue/discussions)**
 
 [![Windows tests](https://github.com/Alano-ai/VelaDialogue/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Alano-ai/VelaDialogue/actions/workflows/test.yml)
-[![Research preview](https://img.shields.io/badge/preview-v0.2.0-7966c9)](https://github.com/Alano-ai/VelaDialogue/releases/tag/v0.2.0)
+[![v1.0.0](https://img.shields.io/badge/Windows-v1.0.0-7966c9)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-Apache--2.0-2d827b)](LICENSE)
 
 </div>
@@ -14,85 +14,71 @@
 
 “假如今天是星期五……” 停一下，再问 “那后天是星期几？”
 
-如果助手在停顿时就把前半句当成完整问题，后半句可能丢掉关键条件。**VelaDialogue 在停顿时准备回复，等你说完才播放。** 你继续说，它会撤回没播出的草稿，把两段话一起识别。它已经开始回答时，也可以直接开口打断。
+VelaDialogue 会在停顿时准备回复。你接着说，它会撤回还没播出的草稿，把两段话一起识别。它已经开始说时，你也可以开口打断。对话、识别和语音合成可以分别更换，内置组合部署后可离线运行。
 
-这个开源研究框架面向 Windows x64。你可以复用普通话断句、回声判断、可撤销播放和对话上下文管理，单独选择本地对话模型、语音识别和合成音色。
-
-## 先听四段对话
-
-| 场景 | 试听时留意什么 |
-| --- | --- |
-| [▶ 句中停顿](https://alano-ai.github.io/VelaDialogue/?clip=pause#listen) | “星期五”之后插入 640 毫秒静音，听回答有没有保留前提。 |
-| [▶ 中途打断](https://alano-ai.github.io/VelaDialogue/?clip=stop#listen) | 故事刚讲到小狐狸，说一句“等一下”，听原回答在哪里停。 |
-| [▶ 顺着聊下去](https://alano-ai.github.io/VelaDialogue/?clip=mint#listen) | “我的薄荷终于发芽了。”听助手追问了什么。 |
-| [▶ 放轻语气](https://alano-ai.github.io/VelaDialogue/?clip=calm#listen) | “今天有点累。”听一句简短的回应。 |
-
-这是四段精选**合成回放**。Ryan 朗读虚构输入，SenseVoice 转写，Qwen4 生成回答，Serena 合成输出。保留每段内部的停顿和等待，未使用私人录音。长停顿和自我修正仍可能触发抢话。[演示方法与失败案例](docs/DEMO.md) · [下载 MP4](https://alano-ai.github.io/VelaDialogue/media/VelaDialogue.mp4)
+![Rust 语音球从左到右为待机、倾听、思考、回答](docs/orb-states.png)
 
 ## 在 Windows 上开始
 
-[下载 v0.2.0 ZIP](https://github.com/Alano-ai/VelaDialogue/releases/download/v0.2.0/VelaDialogue-v0.2.0-Windows.zip) 并完整解压到可写目录。首次安装需联网，请先查看[第三方来源](THIRD_PARTY.md)与[版本校验值](https://github.com/Alano-ai/VelaDialogue/releases/tag/v0.2.0)。选一个入口即可。
+将 `VelaDialogue-v1.0.0-Windows.zip` 完整解压到可写目录。成品包内含 Rust 语音球、设置窗口和音频库。首次安装需要联网获取 Python、依赖、推理引擎和模型。包里不含模型权重。请查看[安装说明](docs/SETUP.md)和[第三方资源](THIRD_PARTY.md)。
 
-| 你的目标 | 双击 | 运行条件 |
-| --- | --- | --- |
-| 先用 CPU 体验 | [Start-Voice.cmd](Start-Voice.cmd) | 首次自动安装 Qwen2.5 0.5B + MeloTTS。模型与引擎约 820 MB，另需 Python 和依赖，建议预留 4 GB。 |
-| 复用演示组合 | [Setup-Qwen4.cmd](Setup-Qwen4.cmd) | Strata + Qwen4 35B A3B UD-IQ4_XS + Serena 1.7B。参考显卡 RTX 3090 24 GiB，需兼容 CUDA 13 的驱动，建议预留 75 GB。 |
-| 安装后换模型 | [Models.cmd](Models.cmd) | 选择兼容 GGUF、本机 OpenAI 兼容服务或 Strata。保存后完全退出语音球，再运行 Start-Voice.cmd。 |
+| 入口 | 用途 |
+| --- | --- |
+| [Preview-Orb.cmd](Preview-Orb.cmd) | 只看动画，模拟六种状态。无需模型，不使用麦克风或扬声器 |
+| [Start-Voice.cmd](Start-Voice.cmd) | 启动正式语音球。新目录默认安装 CPU 组合 Qwen2.5 0.5B + MeloTTS。模型与引擎约 936 MB，建议预留 4 GB |
+| [Setup-Qwen4.cmd](Setup-Qwen4.cmd) | 安装并选中 Strata + Qwen4 35B A3B + Serena 1.7B。参考显卡 RTX 3090 24 GiB，需能运行 CUDA 13 引擎，建议预留 75 GB |
+| [Models.cmd](Models.cmd) | 更换模型、音频设备、语速和外观，管理隐私、会话历史与长期记忆 |
 
-语音球变蓝后单击或按空格开麦，再次操作挂断。说“等一下”或按 Esc 打断，右键退出。打断默认开启，可在 [config.toml](config.toml) 设置 `voice.interruptions = false` 并重启。
+**默认关麦。** 预热完成后单击或按空格接通，再次操作挂断。按住左键拖动。说“等一下”或按 Esc 打断。右键语音球或托盘图标打开菜单，选择设置或退出。全局通话快捷键需主动开启。[详细操作与排查](docs/VOICE.md)
 
-**隐私**　桌面端默认不开麦，不保存通话录音。最近 100 轮问答以明文保存在 `private/conversations.json`。自选服务会收到转写及最近四轮上下文，请先了解服务的记录和转发方式。
+仅获取源码时，需要带链接器的 Windows x64 Rust 工具链，以及支持 Direct3D 12 或 Vulkan 的图形适配器。先运行 [Build-Orb.cmd](Build-Orb.cmd)。已有三个桌面编译产物的 ZIP 可以直接启动。[构建与预览](orb/README.md)
 
-[安装与故障排查](docs/SETUP.md) · [语音参数](docs/VOICE.md) · [Qwen4 部署](docs/QWEN4.md) · [Serena 两种规模对照](docs/SERENA.md)
+## v1.0.0 有哪些变化
 
-## 复用自己的模型
+- **桌面端**　Rust + wgpu 绘制透明语音球。优先使用 DirectComposition，提供兼容渲染路径。原生设置窗口支持 4 套配色、大小、透明度、位置、待机帧率、字幕和性能数据。
+- **声音**　WASAPI 共享模式在专用线程采集与播放。可选设备、自动重连或切换到兼容路径。语音检测结合普通话句尾、停顿习惯和回声参考区分接话、附和与打断。
+- **对话**　可以选择更耐心或更快的接话策略，调整语速与风格。内置组合可在途中准备回答，最终文字一致才允许播放。遇到更正会更新当次临时事实，较早话题保留有限摘录。可直接计算简单的两数算式和有明确前提的星期问题。
+- **模型**　支持本地 GGUF、专用 Strata 或自选的本机 OpenAI 兼容服务。可分别选 SenseVoice 或 Whisper、VITS 或 Qwen3-TTS。保存后在待机时生效。通话中的修改会等到挂断。
 
-- **对话**　用 [llama.cpp 或回环 HTTP 接口](live/compat.py) 接入 GGUF、Ollama、LM Studio 等本机服务。[Strata 后端](live/local_chat.py) 保留专用 Qwen4 配置。
-- **识别与合成**　[语音适配器](live/providers.py) 支持 SenseVoice、兼容的 Whisper、VITS 和 Qwen3-TTS CustomVoice。1.7B 可根据上下文选择轻度[语气指令](live/delivery.py)，可在配置里关闭。
-- **接话**　[语音活动与断句](live/voice_turns.py) 结合转写、静音长度和停顿历史判断句尾。[会话控制](live/voice_session.py) 分开处理生成和播放，用任务编号拒收过期音频。[回声判断](live/echo_guard.py) 参考扬声器信号，帮助区分外放和插话。
+![本机模型设置界面，示例为高配组合](docs/settings.png)
 
-```mermaid
-flowchart LR
-  A[语音输入] --> B[回声判断与识别] --> C[句尾判断]
-  C -->|候选文本| D[对话模型] --> E[语音合成] --> F[暂存音频]
-  C -->|说完才播放| F
-  C -->|继续说就撤回| F
-  F --> G[扬声器]
-  G -.播放参考.-> B
-```
+### 本机存放什么
 
-设置进程变量 `VELA_MODELS` 可复用共享库。运行 `Models.cmd doctor` 检查文件。退出语音球后运行 `Models.cmd probe`，用合成输入和模拟播放跑一轮，不打开麦克风。
+程序不保存通话音频。默认把最近 100 条问答以明文写入 `private/conversations.json`，记录上限可调。无记录模式停写新对话，已有内容可在会话历史中清空。挂断会清空当前对话的临时上下文。
 
-## 实验结果与边界
+长期记忆默认关闭。开启后可说“记住我叫小林”或“忘记我的名字”，也可以在设置中编辑 `private/memory.json`。向自选服务共享长期记忆需另行开启。自选服务会收到当前转写、交流偏好和相关上下文，可能自行记录或转发。[数据边界](SECURITY.md)
 
-下表来自 **v0.1.0 历史实验**，使用相同输入和前文，在 Windows、单张 RTX 3090、Qwen4 与 Serena 上比较两版接话逻辑。数字不代表当前演示、CPU 版或其他模型的表现。
+## 试听与实测
 
-| 指标 | 改动前 | v0.1.0 |
-| --- | ---: | ---: |
-| 尾音到首声中位数 | 1,227 ms | **830 ms** |
-| 尾音到首声 P95 | 1,397 ms | **1,099 ms** |
-| 1 秒内开始出声 | 0/24 | **20/24** |
-| 长停顿时提前提交 | 4/4 | **0/4** |
-| 口语题提前提交 | 5/10 | **0/10** |
+[句中停顿](https://alano-ai.github.io/VelaDialogue/?clip=pause#listen) · [故事中途打断](https://alano-ai.github.io/VelaDialogue/?clip=stop#listen) · [薄荷发芽](https://alano-ai.github.io/VelaDialogue/?clip=mint#listen) · [放轻语气](https://alano-ai.github.io/VelaDialogue/?clip=calm#listen) · [37 秒历史演示](https://alano-ai.github.io/VelaDialogue/#film)
 
-延迟来自 12 个场景各两轮预热合成回放，不含物理声卡。长停顿与口语题单列。38 条配对输入中两版都没有提前出声，但旧版有 9 次过早提交。区分这两项有助于发现助手尚未发声、却已丢掉前半句话的情况。样本用于调试，未测整轮能耗，提前生成可能浪费算力。
+以上为旧版精选合成回放，Ryan 朗读虚构输入，Serena 合成回答。[制作方法和已知失败案例](docs/DEMO.md)
 
-[复测报告](docs/TURN_TIMING.md) · [逐轮数据](benchmarks/turns.csv) · [复算说明](benchmarks/README.md) · [验收标准](docs/ACCEPTANCE.md)
+下面为 v1.0.0 解压包中的实机模型与 Rust 虚拟音频回放。12 个常规场景各重复两次，另有 6 个含停顿或更正的场景各重复两次。首声从输入尾音算到首个可听输出采样。P95 仅计常规场景。提前提交统计覆盖全部场景。
+
+| 组合 | 首声中位数 | P95 | 提前提交 |
+| --- | ---: | ---: | ---: |
+| CPU 轻量版 | 744 ms | 990 ms | 0/36 |
+| Qwen4 + Serena | 989 ms | 1,362 ms | 0/36 |
+
+两套预设各有 2 条常规输入直接使用本地计算。只统计剩余 22 条模型回答时，中位数分别是 795 和 998 毫秒。
+
+另用新合成的声音各做 18 轮[连续通话](benchmarks/continuous-v1.csv)，保留上下文并等每次回答播完。初测时两套预设都在一次改口时抢话，后续还复现了起句的“嗯”被单独提交。调整后最后一轮复测各完成 18/18 轮，首声中位数为 CPU 901 毫秒、高配 1,348 毫秒。高配有一段回答出现 90 毫秒的空队列。
+
+这组数据用于同机调优，受后台负载、发言长度和采样随机性影响。它不能说明回答是否正确，也不包含真实房间、声卡或扬声器的延迟。[完整验收与限制](docs/ACCEPTANCE.md) · [安装包逐轮数据](benchmarks/native-v1.csv) · [优化前后对照](benchmarks/voice-v1.csv) · [打断与噪声](benchmarks/interrupt-v1.csv) · [复测方法](benchmarks/README.md)
 
 ```powershell
-# Python 3.11。复算统计只需标准库
-python benchmarks/summarize.py
-# 在独立测试环境中运行，无需模型或音频设备
-python -m pip install -r requirements-test.txt
-python -B -X utf8 -m unittest discover -s live -p "test_*.py"
+.\Models.cmd doctor
+# 退出正式语音球后，用合成输入跑一轮，不开麦
+.\Models.cmd probe
+# Python 3.11，仅用标准库复算已附带的统计
+python benchmarks/summarize_v1.py
 ```
 
-## 参与研究
+## 参与项目
 
-[LiveKit](https://docs.livekit.io/agents/logic/turns/tuning/) 支持提前生成与打断调优，[Pipecat Smart Turn](https://docs.pipecat.ai/api-reference/server/utilities/turn-detection/smart-turn-overview) 用音频模型判断句尾，[RealtimeVoiceChat](https://github.com/KoljaB/RealtimeVoiceChat) 展示了可打断的语音流水线。我们关注普通话规则、可撤销播放和同机推理的配合，现有实验只比较本项目内部版本。
-
-最有用的反馈是一句可复现的虚构台词、停顿时长和使用设备。下一步希望在未参与调试的普通话样本、真实外放和不同硬件上复测抢话、漏听、准确率与能耗。
+欢迎提交一段虚构台词、停顿时长和复现步骤。请避免公开上传私人录音、聊天记录、配置或密钥。
 
 [提交问题](https://github.com/Alano-ai/VelaDialogue/issues/new/choose) · [贡献指南](CONTRIBUTING.md) · [行为准则](CODE_OF_CONDUCT.md) · [宣传素材](docs/launch/README.md) · [更新记录](CHANGELOG.md)
 
-自研代码使用 [Apache-2.0](LICENSE)。模型、音色和运行时遵循[各自条款](THIRD_PARTY.md)。请勿公开上传私人录音、会话日志或密钥。安全问题请走[私密报告渠道](SECURITY.md)。
+自研代码使用 [Apache-2.0](LICENSE)。模型、音色和运行时遵循[各自条款](THIRD_PARTY.md)。安全问题请走[私密报告渠道](SECURITY.md)。

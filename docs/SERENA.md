@@ -1,5 +1,7 @@
 # Serena 本机语音对照
 
+> 本文保留早期版本的实验方法和结果。v1.0.0 的模型组合、回放输入和验收数据见[验收记录](ACCEPTANCE.md)。
+
 使用 RTX 3090，PyTorch BF16、SDPA、CUDA Graph 和同一套流式解码。模型来自 [Qwen3-TTS 0.6B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) 和 [Qwen3-TTS 1.7B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/tree/0c0e3051f131929182e2c023b9537f8b1c68adfe) 的预置 Serena，使用原创台词。1.7B 置于 E:/Models/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice，主权重校验通过，共用相同的词表和语音编解码器。两种尺寸分进程运行。
 
 ## 声音与首声

@@ -3,7 +3,8 @@ import os
 import sys
 from types import SimpleNamespace
 
-from local_env import tools
+from local_env import legacy, tools
+from speech_text import SynthesisLimit, codec_budget
 import numpy as np
 import torch
 
@@ -136,10 +137,63 @@ def leading_padding(wave):
     return max(0, int(active[0])*240-1200) if len(active) else len(wave)
 
 
+# Dense early releases keep the playback queue fed while it is still shallow.
+# Each point is a true prefix length, never a zero-padded lookahead.
+PREFIXES = (4, 6, 9, 12, 16, 20, 25, 30, 36, 42)
+
+
+class PrefixDecoder:
+    """Fixed-length causal codec graphs. Fall back to the public decoder for other shapes."""
+    def __init__(self, tokenizer):
+        self.tokenizer = tokenizer
+        self.graphs = {}
+        self.warmed = False
+
+    def warmup(self, example):
+        if self.warmed:
+            return
+        self.warmed = True
+        decoder = getattr(self.tokenizer.model, "decoder", None)
+        if decoder is None or tuple(example.shape) != (16,):
+            return
+        # All calls are serialized on the synthesis worker. Share graph scratch
+        # storage in capture order. A copy is returned to the host before reuse.
+        stream = torch.cuda.Stream()
+        stream.wait_stream(torch.cuda.current_stream())
+        pool = torch.cuda.graph_pool_handle()
+        for length in PREFIXES:
+            x = example.view(1, 16, 1).repeat(1, 1, length)
+            stream.wait_stream(torch.cuda.current_stream())
+            with torch.cuda.stream(stream):
+                for _ in range(2):
+                    reference = decoder(x)
+            torch.cuda.current_stream().wait_stream(stream)
+            graph = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(graph, stream=stream, pool=pool):
+                wave = decoder(x)
+            graph.replay()
+            torch.testing.assert_close(wave, reference, rtol=.01, atol=.01)
+            self.graphs[length] = (x, graph, wave)
+
+    def decode(self, codes):
+        entry = self.graphs.get(len(codes))
+        if entry is None:
+            waves, rate = self.tokenizer.decode([{"audio_codes": torch.stack(codes)}])
+            if rate != 24000:
+                raise ValueError("解码采样率无效")
+            return waves[0]
+        x, graph, wave = entry
+        x[0].copy_(torch.stack(codes).T)
+        graph.replay()
+        return wave[0, 0].float().cpu().numpy()
+
+
 class QwenVoice:
     def __init__(self, size='1.7B', folder=None, speaker='Serena'):
         self.speaker = speaker
-        sys.path.insert(0, str(tools/'qwen-voice'))
+        legacy_voice = str(tools/"qwen-voice")
+        if legacy and legacy_voice not in sys.path:
+            sys.path.insert(0, legacy_voice)
         os.environ.update(HF_HOME=str(tools/'qwen-cache'), TRANSFORMERS_OFFLINE='1')
         from qwen_tts import Qwen3TTSModel
         if size not in ('1.7B','0.6B'):
@@ -153,10 +207,12 @@ class QwenVoice:
         self.talker = self.tts.model.talker
         install_graph(self.talker.code_predictor)
         install_talker_graph(self.talker.model)
+        self.prefix = PrefixDecoder(self.tts.model.speech_tokenizer)
 
     @torch.inference_mode()
     def say(self, text, emit, *, cancelled, tail, instruct=None):
         """Emit causal PCM prefixes and flush the remaining tail from the full decode."""
+        budget = codec_budget(text)
         codes = []
         cursor = 0
         trim = 0
@@ -167,29 +223,34 @@ class QwenVoice:
             ids = out.hidden_states[-1]
             if ids is None:
                 return
+            if len(codes) >= budget - 1:
+                raise SynthesisLimit("单句语音超过时长上限，已停止合成")
             codes.append(ids[0])
-            # Keep one lookahead frame and amortize subsequent decoder invocations.
-            if len(codes) < 4 or len(codes) % (6 if cursor else 2):
+            if len(codes) == 1:
+                self.prefix.warmup(codes[0])
+            if len(codes) not in PREFIXES and (len(codes) <= PREFIXES[-1] or len(codes) % 6):
                 return
-            waves, rate = self.tts.model.speech_tokenizer.decode([{'audio_codes':torch.stack(codes)}])
-            stop = len(waves[0])-1920
+            # Hold one codec frame for lookahead and keep the final full decode.
+            wave = self.prefix.decode(codes)
+            stop = len(wave) - 1920
             if not cursor:
-                trim = leading_padding(waves[0][:stop])
-                # Reserve enough voiced audio for the next chunk.
-                if stop-trim < 4800:
+                trim = leading_padding(wave[:stop])
+                if stop - trim < 4080:
                     return
-            if stop > cursor and rate == 24000:
-                emit(waves[0][cursor or trim:stop].copy())
+            if stop > cursor:
+                emit(wave[cursor or trim:stop].copy())
                 cursor = stop
 
         hook = self.talker.register_forward_hook(receive)
         try:
             waves, rate = self.tts.generate_custom_voice(text=text, speaker=self.speaker,
-                language='Chinese', max_new_tokens=160, instruct=instruct)
+                language='Chinese', max_new_tokens=budget, instruct=instruct)
         finally:
             hook.remove()
-        if rate != 24000 or cursor > len(waves[0]) or len(waves[0]) >= 159*1920:
-            raise RuntimeError('Unexpected sample rate, invalid prefix or length limit')
+        if rate != 24000 or cursor > len(waves[0]):
+            raise RuntimeError('Unexpected sample rate or invalid prefix')
+        if len(waves[0]) >= (budget-1)*1920:
+            raise SynthesisLimit("单句语音超过时长上限，已停止合成")
         if not cursor:
             trim = leading_padding(waves[0])
         last = np.asarray(waves[0][cursor or trim:], dtype=np.float32)

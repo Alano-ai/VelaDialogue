@@ -39,9 +39,9 @@ powershell.exe -NoLogo -NoProfile -NonInteractive -Command "$ErrorActionPreferen
 if errorlevel 1 exit /b 1
 :python
 echo [2/4] Preparing isolated Python 3.11...
-if not exist "%PY%" "%UV%" venv --managed-python --python 3.11 "%VENV%" || exit /b 1
+if not exist "%PY%" "%UV%" venv --managed-python --python 3.11.18 "%VENV%" || exit /b 1
 echo [3/4] Installing local Python packages...
-"%UV%" pip install --python "%PY%" --only-binary :all: -r deploy\desktop.txt
+"%UV%" pip install --python "%PY%" --only-binary :all: --require-hashes -r deploy\desktop.lock
 if errorlevel 1 exit /b 1
 echo [4/4] Checking model library and preparing the selected profile...
 "%PY%" -I -B -X utf8 -u deploy\install.py %*

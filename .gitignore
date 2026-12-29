@@ -5,6 +5,7 @@
 dist/
 out/
 build/
+/orb/target/
 # Developer environments and private local data
 .tools/
 .venv/
